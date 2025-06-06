@@ -1,6 +1,6 @@
 {
     "name": "bmc_datasync",
-    "version": "1.70.1",
+    "version": "1.70.2",
     "type": "application",
     "deployConfig": "bmc_core.service",
     "author": "Huawei",
@@ -31,7 +31,7 @@
     "required": [],
     "options": {
         "qemu": {
-            "description": "qemu决定fructrl是否支持qemu",
+            "description": "是否支持qemu",
             "option": [true, false],
             "default": false
         }
