@@ -1,0 +1,39 @@
+{
+    "name": "bmc_datasync",
+    "version": "1.70.1",
+    "type": "application",
+    "deployConfig": "bmc_core.service",
+    "author": "Huawei",
+    "license": "Mulan PSL v2",
+    "description": "data synchonization management between multiple BMC entities",
+    "codegen_policy": {
+        "version": "8"
+    },
+    "dependencies": {
+        "test": [
+            {
+                "conan": "libmc4lua/[>=1.20.0]"
+            },
+            {
+                "conan": "hwdiscovery/[>=1.20.0]"
+            },
+            {
+                "conan": "mdb_interface/[>=1.80.58]"
+            },
+            {
+                "conan": "dtframeforlua/[>=0.0.1]"
+            },
+            {
+                "conan": "maca/[>=0.0.1]"
+            }
+        ]
+    },
+    "required": [],
+    "options": {
+        "qemu": {
+            "description": "qemu决定fructrl是否支持qemu",
+            "option": [true, false],
+            "default": false
+        }
+    }
+}

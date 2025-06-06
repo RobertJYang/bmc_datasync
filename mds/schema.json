@@ -1,0 +1,102 @@
+{
+    "defs": {},
+    "id": "bmc",
+    "type": "object",
+    "patternProperties": {},
+    "$schema": "https://json-schema.org/draft/2019-09/schema#",
+    "structs": {
+        "DetailItem": {
+            "type": "object",
+            "properties": {
+                "Item": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "description": "\u6bcf\u4e2aCANBUS\u7684\u7edf\u8ba1\u8be6\u7ec6\u4fe1\u606f\uff0c\u91c7\u7528 json \u683c\u5f0f\u7f16\u7801"
+                        }
+                    ]
+                }
+            }
+        },
+        "StructIdentifier": {
+            "type": "object",
+            "properties": {
+                "SystemId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "readOnly": true
+                        }
+                    ]
+                },
+                "ManagerId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "readOnly": true
+                        }
+                    ]
+                },
+                "ChassisId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "readOnly": true
+                        }
+                    ]
+                },
+                "Position": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "readOnly": true
+                        }
+                    ]
+                }
+            }
+        },
+        "Options": {
+            "type": "object",
+            "properties": {
+                "volatile": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "deprecated": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "explicit": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "emitsChangedSignal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

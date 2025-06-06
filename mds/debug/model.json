@@ -1,0 +1,33 @@
+{
+    "RemoteAccess": {
+        "path": "/bmc/kepler/Debug/RemoteAccess",
+        "interfaces": {
+            "bmc.kepler.Debug.RemoteAccess.CAN": {
+                "methods": {
+                    "SendTestBoardcast": {
+                        "cmdName": "cantest",
+                        "req": {
+                            "Channel": {
+                                "baseType": "U8",
+                                "displayDescription": "The channel number of testing canbus."
+                            }
+                        },
+                        "displayDescription": "Send a testing boardcast over canbus."
+                    },
+                    "PrintMetrics": {
+                        "cmdName": "canmetrics",
+                        "req": {
+                            "Channel": {
+                                "baseType": "U8",
+                                "optional": true,
+                                "default": 255,
+                                "displayDescription": "The channel number of canbus."
+                            }
+                        },
+                        "displayDescription": "Print the metrics of given canbus."
+                    }
+                }
+            }
+        }
+    }
+}
