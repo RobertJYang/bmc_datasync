@@ -1,0 +1,9 @@
+{
+    "required": [
+        {
+            "path": "/bmc/kepler/Debug/RemoteAccess",
+            "interface": "bmc.kepler.Debug.RemoteAccess.CAN",
+            "properties": {}
+        }
+    ]
+}

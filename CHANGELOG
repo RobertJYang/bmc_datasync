@@ -1,0 +1,8 @@
+All notable changes to this project will be documented in this file.
+
+## [1.70.2] -2025-06-06
+* 增加基于CANBUS通信的测试命令
+
+
+## [1.70.1] -2025-06-06
+* 初始化服务app

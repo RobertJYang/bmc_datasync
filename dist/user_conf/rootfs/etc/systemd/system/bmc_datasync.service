@@ -1,0 +1,19 @@
+[Unit]
+Description=bmc_datasync service
+After=hwproxy.service
+Requires=dbus.service
+
+[Service]
+User=root
+Restart=always
+RestartSec=1
+StartLimitInterval=0
+EnvironmentFile=/dev/shm/dbus/.dbus
+Environment="ROOT_DIR="
+Environment="PROJECT_DIR="
+WorkingDirectory=/opt/bmc/apps/bmc_datasync
+ExecStartPre=/bin/sleep 1.5
+ExecStart=/opt/bmc/skynet/skynet /opt/bmc/apps/bmc_datasync/config.cfg
+
+[Install]
+WantedBy=multi-user.target
