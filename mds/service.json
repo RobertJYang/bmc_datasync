@@ -28,7 +28,13 @@
             }
         ]
     },
-    "required": [],
+    "required": [
+        {
+            "path": "/bmc/kepler/Managers/1/Assembly",
+            "interface": "bmc.kepler.Assembly",
+            "description": "CANBUS 同步需要获取当前BMC的唯一标识"
+        }
+    ],
     "options": {
         "qemu": {
             "description": "是否支持qemu",
