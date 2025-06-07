@@ -13,6 +13,7 @@ local log = require 'mc.logging'
 local singleton = require 'mc.singleton'
 local canbus_mgmt = require 'canbus'
 
+local sf = string.format
 local debug_hander = class()
 
 function debug_hander:ctor()
@@ -56,6 +57,19 @@ function debug_hander:print_metrics(channel)
         chan = 0xFF
     end
     log:notice('prepare to print metrics for channel [%d]', chan)
+
+    local metrics = canbus_mgmt:get_instance():get_metrics(chan)
+    if not (metrics and next(metrics)) then
+        print('There is no metrics.\n')
+    end
+
+    print('|------------|----------------|----------------|----------------|')
+    print(sf('|%-12s|%-16s|%-16s|%-16s|'), 'CAN通道编号', '接收消息数量统计', '发送消息数量统计', '发送失败数量统计')
+    print('|------------|----------------|----------------|----------------|')
+    for _, v in pairs(metrics) do
+        print(sf('|%-12s|%-16s|%-16s|%-16s|'), v.channel, v.recv_count, v.send_count, v.send_failed)
+        print('|------------|----------------|----------------|----------------|')
+    end
 end
 
 return singleton(debug_hander)

@@ -63,6 +63,23 @@ function canbus:ctor()
     self.canbus_enabled, self.canbuses = init_cans()
 end
 
+function canbus:get_metrics(channel)
+    local all = channel == 0xFF
+    local metrics = {}
+    for k, v in pairs(self.canbuses) do
+        if not all and k ~= channel then
+            goto continue
+        end
+        table.insert(metrics, {
+            channel = k,
+            recv_count = v.recv_count,
+            send_count = v.send_count,
+            send_failed = v.send_failed
+        })
+        ::continue::
+    end
+end
+
 function canbus:send(msg_type, msg_chan, msg)
     if not self.canbus_enabled then
         log:warn('canbus function is not enabled.')

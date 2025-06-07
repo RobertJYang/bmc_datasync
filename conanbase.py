@@ -13,7 +13,7 @@ urllib3.disable_warnings()
 
 class ConanBase(ConanFile):
     name = "bmc_datasync"
-    version = "1.70.1"
+    version = "1.70.3"
     url = "https://www.huawei.com"
     settings = "os", "compiler", "build_type", "arch"
     license = "Mulan PSL v2"
