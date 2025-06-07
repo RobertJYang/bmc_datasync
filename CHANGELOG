@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.4] -2025-06-07
+* 实现基于CANBUS的总线信息统计功能
+
 ## [1.70.3] -2025-06-07
 * 实现基于CANBUS的调测广播功能
 
