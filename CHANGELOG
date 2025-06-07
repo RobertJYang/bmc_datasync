@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.3] -2025-06-07
+* 实现基于CANBUS的调测广播功能
+
 ## [1.70.2] -2025-06-06
 * 增加基于CANBUS通信的测试命令
 

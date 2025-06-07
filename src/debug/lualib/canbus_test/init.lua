@@ -11,6 +11,7 @@
 local class = require 'mc.class'
 local log = require 'mc.logging'
 local singleton = require 'mc.singleton'
+local canbus_mgmt = require 'canbus'
 
 local debug_hander = class()
 
@@ -19,11 +20,34 @@ function debug_hander:ctor()
     log:notice('debug handler is generated.')
 end
 
-function debug_hander:send_test_boardcast(channel)
-    if not channel or type(channel) ~= 'number' then
-        return
+local function check_channel(channel)
+    local chan = tonumber(channel)
+    if chan == 0 or chan == 1 then
+        return true, chan
     end
-    log:notice('prepare to send test boardcast to channel [%d]', channel)
+
+    print('Failed: invalid channel: %s.\n', channel)
+    return false
+end
+
+function debug_hander:send_test_boardcast(channel)
+    local ok, chan = check_channel(channel)
+    if not ok then
+        return false
+    end
+
+    log:notice('prepare to send test boardcast to channel [%d]', chan)
+    print('Sending test boardcast ...\n')
+
+    -- generate a hello message and send to channel
+    ok = canbus_mgmt:get_instance():send('hello', chan)
+    if not ok then
+        print('Send test boardcast failed.\n')
+        return false
+    end
+
+    print('Send test boardcast success.\n')
+    return true
 end
 
 function debug_hander:print_metrics(channel)

@@ -12,7 +12,7 @@ local skynet = require 'skynet'
 local class = require 'mc.class'
 local log = require 'mc.logging'
 local base_service = require 'bmc_datasync.service'
-local canbus = require 'canbus'
+local canbus_mgmt = require 'canbus'
 
 local SERVICE_NAME<const> = 'bmc_datasync'
 local datasync_service = class(base_service)
@@ -76,8 +76,8 @@ end
 function datasync_service:init()
     self.super.init(self)
 
-    -- initialize canbus management entit and debug hanlder
-    canbus.new()
+    -- initialize canbus management instance and debug hanlder
+    canbus_mgmt:get_instance():recv()
     self:init_debug_handler()
 end
 
