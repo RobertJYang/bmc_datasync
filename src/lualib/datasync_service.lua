@@ -14,7 +14,6 @@ local log = require 'mc.logging'
 local base_service = require 'bmc_datasync.service'
 local canbus_mgmt = require 'canbus'
 
-local SERVICE_NAME<const> = 'bmc_datasync'
 local datasync_service = class(base_service)
 
 local function check_debug_enabled()
@@ -68,9 +67,8 @@ function datasync_service:init_debug_handler()
 end
 
 function datasync_service:ctor()
-    if not self.name then
-        self.name = SERVICE_NAME
-    end
+    log:notice('bmc_datasync app is created.')
+    -- do nothing
 end
 
 function datasync_service:init()
@@ -79,6 +77,7 @@ function datasync_service:init()
     -- initialize canbus management instance and debug hanlder
     canbus_mgmt:get_instance():recv()
     self:init_debug_handler()
+    log:notice('bmc_datasync app is initialized.')
 end
 
 return datasync_service

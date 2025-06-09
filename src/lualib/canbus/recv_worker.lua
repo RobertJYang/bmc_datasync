@@ -10,7 +10,6 @@
 
 local skynet = require 'skynet'
 local log = require 'mc.logging'
-local canbus_driver = require 'libsoc_adapter.canfd'
 
 skynet.register_protocol({
     name = 'CAN-FD',
@@ -20,6 +19,12 @@ skynet.register_protocol({
 })
 
 return function (worker)
+    local driver_ok, canbus_driver = pcall(require, 'libsoc_adapter.canfd')
+    if not driver_ok then
+        log:error('load canbus driver failed, error: %s', canbus_driver)
+        return
+    end
+
     local channel = worker:recv()
     log:notice('canbus [%s] recv worker is started ...', channel)
 

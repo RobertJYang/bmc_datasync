@@ -8,7 +8,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local bs = require 'mc.birstring'
+local bs = require 'mc.bitstring'
 local log = require 'mc.logging'
 
 local hello = {}
