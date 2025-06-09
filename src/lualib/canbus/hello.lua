@@ -30,7 +30,7 @@ function hello.send(can, msg)
     end
 
     -- hello message timeout is fixed at 100 milliseconds
-    local ok, err = pcall(can.driver.write_canfd, can.driver, data, #data, 100)
+    local ok, err = pcall(can.driver.write_canfd, can.driver, data, #data, 100, 0)
     if not ok then
         log:error('send hello message failed, error: %s', err)
         return false
