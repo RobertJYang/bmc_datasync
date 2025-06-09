@@ -64,10 +64,10 @@ function debug_hander:print_metrics(channel)
     end
 
     print('|------------|----------------|----------------|----------------|')
-    print(sf('|%-12s|%-16s|%-16s|%-16s|'), 'CAN通道编号', '接收消息数量统计', '发送消息数量统计', '发送失败数量统计')
+    print(sf('|%-12s|%-16s|%-16s|%-16s|', 'CAN通道编号', '接收消息数量统计', '发送消息数量统计', '发送失败数量统计'))
     print('|------------|----------------|----------------|----------------|')
     for _, v in pairs(metrics) do
-        print(sf('|%-12s|%-16s|%-16s|%-16s|'), v.channel, v.recv_count, v.send_count, v.send_failed)
+        print(sf('|%-12s|%-16s|%-16s|%-16s|', v.channel, v.recv_count, v.send_count, v.send_failed))
         print('|------------|----------------|----------------|----------------|')
     end
 end
