@@ -12,9 +12,6 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
-                        },
-                        {
-                            "description": "\u6bcf\u4e2aCANBUS\u7684\u7edf\u8ba1\u8be6\u7ec6\u4fe1\u606f\uff0c\u91c7\u7528 json \u683c\u5f0f\u7f16\u7801"
                         }
                     ]
                 }

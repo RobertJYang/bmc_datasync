@@ -29,11 +29,11 @@ local function TPrintMetricsReq_from_obj(obj)
 end
 
 function TPrintMetricsReq.new(Channel)
-    return TPrintMetricsReq_from_obj({Channel = Channel})
+    return TPrintMetricsReq_from_obj({Channel = Channel or 255})
 end
 ---@param obj CAN.PrintMetricsReq
 function TPrintMetricsReq:init_from_obj(obj)
-    self.Channel = obj.Channel
+    self.Channel = obj.Channel or 255
 end
 
 function TPrintMetricsReq:remove_error_props(errs, obj)
@@ -45,6 +45,8 @@ TPrintMetricsReq.from_obj = TPrintMetricsReq_from_obj
 TPrintMetricsReq.proto_property = {'Channel'}
 
 TPrintMetricsReq.default = {0}
+
+TPrintMetricsReq.descriptions = {[=[The channel number of canbus.]=]}
 
 TPrintMetricsReq.struct = {{name = 'Channel', is_array = false, struct = nil}}
 
@@ -133,6 +135,8 @@ TSendTestBoardcastReq.from_obj = TSendTestBoardcastReq_from_obj
 TSendTestBoardcastReq.proto_property = {'Channel'}
 
 TSendTestBoardcastReq.default = {0}
+
+TSendTestBoardcastReq.descriptions = {[=[The channel number of testing canbus.]=]}
 
 TSendTestBoardcastReq.struct = {{name = 'Channel', is_array = false, struct = nil}}
 
@@ -248,8 +252,10 @@ end
 CAN.PrintMetricsRsp = TPrintMetricsRsp
 
 CAN.interface = mdb.register_interface('bmc.kepler.Debug.RemoteAccess.CAN', {}, {
-    SendTestBoardcast = {'a{ss}y', '', TSendTestBoardcastReq, TSendTestBoardcastRsp},
-    PrintMetrics = {'a{ss}y', 'a(s)', TPrintMetricsReq, TPrintMetricsRsp}
+    SendTestBoardcast = {
+        'a{ss}y', '', TSendTestBoardcastReq, TSendTestBoardcastRsp, [=[Send a testing boardcast over canbus.]=]
+    },
+    PrintMetrics = {'a{ss}y', 'a(s)', TPrintMetricsReq, TPrintMetricsRsp, [=[Print the metrics of given canbus.]=]}
 }, {})
 
 return CAN

@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.7] -2025-06-09
+* 修复 CANBUS gen 版本过低问题
+
 ## [1.70.6] -2025-06-09
 * 修复 CANBUS 库引用名称问题
 
