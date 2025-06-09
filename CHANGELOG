@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.8] -2025-06-09
+* 修复 CANBUS gen 之后 debug 命令资源协作接口丢失问题
+
 ## [1.70.7] -2025-06-09
 * 修复 CANBUS gen 版本过低问题
 

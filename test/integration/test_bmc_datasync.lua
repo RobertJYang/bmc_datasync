@@ -49,6 +49,39 @@ local function clear_test_data(exit_test)
     end
 end
 
+local check_ready_conds = {
+    {
+        service = 'bmc.kepler.bmc_datasync',
+        path = '/bmc/kepler/bmc_datasync/MicroComponent'
+    }
+}
+
+local function wait_test_resource_is_ready(bus)
+    local dbus_tool = require 'sd_bus.org_freedesktop_dbus'
+    local check_ok = false
+    for i = 1, 20 do
+        local passed = true
+        for k, v in ipairs(check_ready_conds) do
+            local err = dbus_tool.ping(bus, v.service, v.path)
+            if err then
+                passed = false
+                break
+            end
+        end
+
+        if not passed then
+            skynet.sleep(100)
+        else
+            log:info('wait test resource check ok, costs [%d] seconds', i - 1)
+            check_ok = true
+            break
+        end
+    end
+    if not check_ok then
+        error('== wait test resource timeout !!!')
+    end
+end
+
 local function test_application_resource(bus)
     -- NOTE: 当前 libsoc 版本还未交付，因此当前测试用例无法执行，目前仅用于输出用测
     local path = '/bmc/kepler/Debug/RemoteAccess'
@@ -63,7 +96,7 @@ end
 local function test_entry()
     -- setup dbus instance and wait main application to run stably
     local bus = sd_bus.open_user(true)
-    skynet.sleep(100)
+    wait_test_resource_is_ready(bus)
     log:info('================ test start ================')
 
     -- CASE 01: test the resource is ready
@@ -73,10 +106,9 @@ local function test_entry()
 end
 
 skynet.start(function()
-    clear_test_data()
+    clear_test_data(false)
     prepare_test_data()
     test_common.dbus_launch()
-    skynet.uniqueservice('sd_bus')
     skynet.uniqueservice('persistence/service/main')
     skynet.uniqueservice('main')
     skynet.fork(function()

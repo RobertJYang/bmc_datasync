@@ -63,6 +63,7 @@ function datasync_service:init_debug_handler()
 
     -- create debug service instance
     local service_instance = debug_service.new(self.bus)
+    service_instance:CreateRemoteAccess()
     service_instance:implement_methods()
 end
 
