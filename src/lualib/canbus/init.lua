@@ -15,7 +15,6 @@ local singleton = require 'mc.singleton'
 local vos = require 'utils.vos'
 local worker = require 'worker.core'
 local hello = require 'canbus.hello'
-local canbus_driver = require 'libsoc_adapter.canfd'
 
 local canbus_packages = {
     hello = {
@@ -39,6 +38,7 @@ local function init_cans()
         [canbus_channel.CHANNEL_1] = {}
     }
     local ok, msg = pcall(function ()
+        local canbus_driver = require 'libsoc_adapter.canfd'
         for k, v in pairs(cans) do
             -- NOTE: current identifer is temporarily fixed at 1
             v.channel = k
@@ -106,6 +106,11 @@ function canbus:send(msg_type, msg_chan, msg)
 end
 
 function canbus:recv()
+    if not self.canbus_enabled then
+        log:warn('canbus function is not enabled.')
+        return false
+    end
+
     -- 注册一个基于CANBUS的消息类型，专门处理收到的CANBUS消息
     skynet.register_protocol({
         name = 'CAN-FD',
@@ -133,6 +138,7 @@ function canbus:recv()
         v.recv_worker:start_module('canbus.recv_worker')
         v.recv_worker:send(k)
     end
+    return true
 end
 
 function canbus:reset(msg_chan)

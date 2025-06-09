@@ -64,10 +64,8 @@ function bmc_datasync_service:ctor(bus)
 end
 
 function bmc_datasync_service:init()
-    object_manage.create_object('RemoteAccess', '/bmc/kepler/Debug/RemoteAccess', '/bmc/kepler/Debug/RemoteAccess',
-        function(obj)
-            obj.ObjectName = 'RemoteAccess_0'
-        end)
+    object_manage.create_object('RemoteAccess', '/bmc/kepler/Debug/RemoteAccess', '/bmc/kepler/Debug/RemoteAccess')
+        .ObjectName = 'RemoteAccess_0'
 end
 
 return bmc_datasync_service

@@ -16,7 +16,7 @@ local utils = require 'mc.utils'
 local test_common = require 'test_common.utils'
 local mdb = require 'mc.mdb'
 
-require 'bmc.kepler.Debug.RemoteAccess.CAN'
+require 'bmc_datasync.debug.json_types.CAN'
 
 log:setLevel(log.INFO)
 
@@ -31,6 +31,7 @@ local function prepare_test_data()
     end
     utils.copy_file('test/integration/datatocheck_default.dat', test_data_dir .. 'datatocheck_default.dat')
     utils.copy_file('mds/schema.json', test_data_dir .. 'apps/bmc_datasync/mds/schema.json')
+    utils.copy_file('mds/service.json', test_data_dir .. 'apps/bmc_datasync/mds/service.json')
     utils.copy_file('temp/usr/lib64/mock/libsoc_adapter_it.so', test_data_dir .. 'usr/lib64/libsoc_adapter.so')
 end
 
@@ -49,6 +50,7 @@ local function clear_test_data(exit_test)
 end
 
 local function test_application_resource(bus)
+    -- NOTE: 当前 libsoc 版本还未交付，因此当前测试用例无法执行，目前仅用于输出用测
     local path = '/bmc/kepler/Debug/RemoteAccess'
     local interface = 'bmc.kepler.Debug.RemoteAccess.CAN'
     local ok, obj = pcall(mdb.get_object, bus, path, interface)
@@ -75,6 +77,7 @@ skynet.start(function()
     prepare_test_data()
     test_common.dbus_launch()
     skynet.uniqueservice('sd_bus')
+    skynet.uniqueservice('persistence/service/main')
     skynet.uniqueservice('main')
     skynet.fork(function()
         local ok, err = pcall(test_entry)

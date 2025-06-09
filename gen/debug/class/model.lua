@@ -51,8 +51,7 @@ local RemoteAccess = {
                 ['req'] = {
                     {['baseType'] = 'U8', ['description'] = '发送测试广播的CANBUS编号', ['param'] = 'Channel'}
                 },
-                ['rsp'] = {},
-                ['displayDescription'] = 'Send a testing boardcast over canbus.'
+                ['rsp'] = {}
             },
             ['PrintMetrics'] = {
                 ['description'] = '打印CANBUS统计信息',
@@ -70,8 +69,7 @@ local RemoteAccess = {
                         ['description'] = 'CANBUS的统计详细信息集合',
                         ['param'] = 'Details'
                     }
-                },
-                ['displayDescription'] = 'Print the metrics of given canbus.'
+                }
             }
         },
         ['bmc.kepler.Object.Properties'] = {

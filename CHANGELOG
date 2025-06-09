@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.5] -2025-06-09
+* 实现app的集成测试框架
+* 增加基于CANBUS的总线能力用力
+
 ## [1.70.4] -2025-06-07
 * 实现基于CANBUS的总线信息统计功能
 
