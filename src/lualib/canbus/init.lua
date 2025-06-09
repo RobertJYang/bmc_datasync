@@ -38,7 +38,7 @@ local function init_cans()
         [canbus_channel.CHANNEL_1] = {}
     }
     local ok, msg = pcall(function ()
-        local canbus_driver = require 'libsoc_adapter.canfd'
+        local canbus_driver = require 'libsoc_adapter.canbus'
         for k, v in pairs(cans) do
             -- NOTE: current identifer is temporarily fixed at 1
             v.channel = k

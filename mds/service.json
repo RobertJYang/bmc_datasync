@@ -1,6 +1,6 @@
 {
     "name": "bmc_datasync",
-    "version": "1.70.5",
+    "version": "1.70.6",
     "type": "application",
     "deployConfig": "bmc_core.service",
     "author": "Huawei",
@@ -28,13 +28,7 @@
             }
         ]
     },
-    "required": [
-        {
-            "path": "/bmc/kepler/Managers/:ManagerId/Assembly",
-            "interface": "bmc.kepler.Assembly",
-            "description": "CANBUS 同步需要获取当前BMC的唯一标识"
-        }
-    ],
+    "required": [],
     "options": {
         "qemu": {
             "description": "是否支持qemu",

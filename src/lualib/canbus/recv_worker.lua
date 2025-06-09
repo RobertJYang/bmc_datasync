@@ -19,7 +19,7 @@ skynet.register_protocol({
 })
 
 return function (worker)
-    local driver_ok, canbus_driver = pcall(require, 'libsoc_adapter.canfd')
+    local driver_ok, canbus_driver = pcall(require, 'libsoc_adapter.canbus')
     if not driver_ok then
         log:error('load canbus driver failed, error: %s', canbus_driver)
         return
