@@ -15,6 +15,7 @@ local singleton = require 'mc.singleton'
 local vos = require 'utils.vos'
 local worker = require 'worker.core'
 local hello = require 'canbus.hello'
+local common = require 'canbus.common'
 
 local canbus_packages = {
     hello = {
@@ -28,9 +29,7 @@ local canbus_channel = {
     CHANNEL_1 = 1
 }
 
-local canbus_msg_handler = {
-
-}
+local canbus_msg_handler = {}
 
 local function init_cans()
     local cans = {
@@ -40,9 +39,9 @@ local function init_cans()
     local ok, msg = pcall(function ()
         local canbus_driver = require 'libsoc_adapter.canbus'
         for k, v in pairs(cans) do
-            -- NOTE: current identifer is temporarily fixed at 1
+            -- NOTE: current identifier is temporarily fixed at 1
             v.channel = k
-            v.identifer = 1
+            v.identifier = 1
             v.magic = string.unpack('I4', vos.get_random_array(4))
             v.send_count = 0
             v.send_failed = 0
@@ -78,6 +77,7 @@ function canbus:get_metrics(channel)
         })
         ::continue::
     end
+    return metrics
 end
 
 function canbus:send(msg_type, msg_chan, msg)
@@ -93,8 +93,24 @@ function canbus:send(msg_type, msg_chan, msg)
         return false
     end
 
+    -- construct can-fd boardcast frame
+    local can_id = common.canfd_id_pattern:pack({
+        frame_id = 0,
+        trans_id = channel.identifier,
+        dest_id = 0,
+        src_id = channel.channel,
+        eff_flag = 0,
+        rtr_flag = 1,
+        extend = 1
+    })
+    if not can_id then
+        log:error('send message type [%s] can id is generated failed.', msg_type)
+        return false
+    end
+
+    -- send message via driver
     channel.driver:lock()
-    local ok = package.send.handler(channel, msg)
+    local ok = package.send.handler(channel, can_id, msg)
     channel.send_count = channel.send_count + 1
     channel.driver:unlock()
     if not ok then

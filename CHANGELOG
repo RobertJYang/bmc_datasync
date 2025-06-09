@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.10] -2025-06-09
+* 修复 CANBUS 写消息失败问题
+
 ## [1.70.9] -2025-06-09
 * 修复 CANBUS metrics 无法输出问题
 

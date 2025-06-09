@@ -8,7 +8,6 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local skynet = require 'skynet'
 local class = require 'mc.class'
 local log = require 'mc.logging'
 local base_service = require 'bmc_datasync.service'
@@ -76,7 +75,7 @@ function datasync_service:init()
     self.super.init(self)
 
     -- initialize canbus management instance and debug hanlder
-    canbus_mgmt:get_instance():recv()
+    canbus_mgmt.get_instance():recv()
     self:init_debug_handler()
     log:notice('bmc_datasync app is initialized.')
 end

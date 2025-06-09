@@ -41,7 +41,7 @@ function debug_hander:send_test_boardcast(channel)
     print('Sending test boardcast ...\n')
 
     -- generate a hello message and send to channel
-    ok = canbus_mgmt:get_instance():send('hello', chan)
+    ok = canbus_mgmt.get_instance():send('hello', chan)
     if not ok then
         print('Send test boardcast failed.\n')
         return false
@@ -58,18 +58,25 @@ function debug_hander:print_metrics(channel)
     end
     log:notice('prepare to print metrics for channel [%d]', chan)
 
-    local metrics = canbus_mgmt:get_instance():get_metrics(chan)
+    local metrics = canbus_mgmt.get_instance():get_metrics(chan)
     if not (metrics and next(metrics)) then
-        print('There is no metrics.\n')
+        log:mdbctl_log('There is no metrics.\n')
+        return ''
     end
 
-    print('|------------|----------------|----------------|----------------|')
-    print(sf('|%-12s|%-16s|%-16s|%-16s|', 'CAN通道编号', '接收消息数量统计', '发送消息数量统计', '发送失败数量统计'))
-    print('|------------|----------------|----------------|----------------|')
-    for _, v in pairs(metrics) do
-        print(sf('|%-12s|%-16s|%-16s|%-16s|', v.channel, v.recv_count, v.send_count, v.send_failed))
-        print('|------------|----------------|----------------|----------------|')
+    -- |------------|----------------|----------------|----------------|
+    -- |CAN通道编号  |接收消息数量统计   |发送消息数量统计   |发送失败数量统计  |
+    -- |------------|----------------|----------------|----------------|
+    local ok, result = pcall(function ()
+        return require('cjson').encode(metrics)
+    end)
+    if not ok then
+        log:mdbctl_log('Get metrics failed.')
+        log:error('metrics encode failed, error: %s', result)
+        return ''
     end
+
+    return result
 end
 
 return singleton(debug_hander)
