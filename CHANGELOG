@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.6] -2025-06-09
+* 修复 CANBUS 库引用名称问题
+
 ## [1.70.5] -2025-06-09
 * 实现app的集成测试框架
 * 增加基于CANBUS的总线能力用力
