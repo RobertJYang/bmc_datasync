@@ -10,10 +10,11 @@
 
 local skynet = require 'skynet'
 local log = require 'mc.logging'
+local common = require 'canbus.common'
 
 skynet.register_protocol({
     name = 'CAN-FD',
-    id = 251,
+    id = common.canfd_options.RECV_PROTOCOL_ID,
     pack = skynet.pack,
     unpack = skynet.unpack
 })

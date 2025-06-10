@@ -27,7 +27,7 @@ local function check_channel(channel)
         return true, chan
     end
 
-    print('Failed: invalid channel: %s.\n', channel)
+    log:mdbctl_log('Failed: invalid channel: %s.\n', channel)
     return false
 end
 
@@ -38,16 +38,16 @@ function debug_hander:send_test_boardcast(channel)
     end
 
     log:notice('prepare to send test boardcast to channel [%d]', chan)
-    print('Sending test boardcast ...\n')
+    log:mdbctl_log('Sending test boardcast ...\n')
 
     -- generate a hello message and send to channel
     ok = canbus_mgmt.get_instance():send('hello', chan)
     if not ok then
-        print('Send test boardcast failed.\n')
+        log:mdbctl_log('Send test boardcast failed.\n')
         return false
     end
 
-    print('Send test boardcast success.\n')
+    log:mdbctl_log('Send test boardcast success.\n')
     return true
 end
 
@@ -67,12 +67,16 @@ function debug_hander:print_metrics(channel)
     -- |------------|----------------|----------------|----------------|
     -- |CAN通道编号  |接收消息数量统计   |发送消息数量统计   |发送失败数量统计  |
     -- |------------|----------------|----------------|----------------|
-    local ok, result = pcall(function ()
-        return require('cjson').encode(metrics)
+    local result = {}
+    local json = require 'cjson'
+    local ok, msg = pcall(function ()
+        for _, v in pairs(metrics) do
+            table.insert(result, json.encode(v))
+        end
     end)
     if not ok then
         log:mdbctl_log('Get metrics failed.')
-        log:error('metrics encode failed, error: %s', result)
+        log:error('metrics encode failed, error: %s', msg)
         return ''
     end
 
