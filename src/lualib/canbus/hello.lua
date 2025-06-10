@@ -19,7 +19,7 @@ local pattern = bs.new([[<<cmd, reserved, identifier, channel, magic:32/little>>
 
 function hello.send(can_channel, can_id, msg)
     local data = pattern:pack({
-        cmd = 0x5A,
+        cmd = common.canfd_cmds.HELLO.SEND,
         reserved = 0,
         identifier = can_channel.identifier,
         channel = can_channel.channel,
@@ -30,21 +30,11 @@ function hello.send(can_channel, can_id, msg)
         return false
     end
 
-    -- hello message can-fd frame
-    local hello_frame = common.canfd_frame_pattern:pack({
-        can_id = can_id,
-        len = #data,
-        flags = 0,
-        reserved = 0,
-        payload = data
-    })
-    if not hello_frame then
-        log:error('pack hello message frame failed.')
-        return false
-    end
-
+    -- can-fd frame consists of can_id and payload
     -- hello message timeout is fixed at 100 milliseconds
-    local ok, err = pcall(can_channel.driver.write_canfd, can_channel.driver, hello_frame, #hello_frame, 100, 0)
+    local frame = can_id .. data
+    local args = {frame, #frame, common.canfd_options.SEND_TIMEOUT_MS, 0, 1}
+    local ok, err = pcall(can_channel.driver.write, can_channel.driver, table.unpack(args))
     if not ok then
         log:error('send hello message failed, error: %s', err)
         return false

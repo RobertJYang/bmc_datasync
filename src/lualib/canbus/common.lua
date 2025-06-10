@@ -12,6 +12,13 @@ local bs = require 'mc.bitstring'
 
 local common = {}
 
+-- frame_id: the frame identifier of canbus frame
+-- trans_id: the transmission id of specific canbus message
+-- dest_id : the destination of canbus message to
+-- src_id  : the source of canbus message from
+-- eff_flag: error message frame flag(0 = data, 1 = error message)[from can.h -- linux]
+-- rtr_flag: remote transmission request flag(1 = rtr frame)[from can.h -- linux]
+-- extend  : frame format flag(0 = standard 11 bit, 1 = extended 29 bit)[from can.h -- linux]
 common.canfd_id_pattern = bs.new([[<<
     frame_id:11,
     trans_id:6,
@@ -21,12 +28,14 @@ common.canfd_id_pattern = bs.new([[<<
     rtr_flag:1,
     extend:1
 >>]])
-common.canfd_frame_pattern = bs.new([[<<
-    can_id:4/string,
-    len:1/unit:8,
-    flags:1/unit:8,
-    reserved:2/unit:8,
-    payload/string
->>]])
+
+common.canfd_cmds = {
+    HELLO = {SEND = 0x5A, RECV = 0xA5}
+}
+
+common.canfd_options = {
+    RECV_PROTOCOL_ID = 252,
+    SEND_TIMEOUT_MS = 100
+}
 
 return common

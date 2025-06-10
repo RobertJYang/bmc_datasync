@@ -11,6 +11,7 @@
 local skynet = require 'skynet'
 local class = require 'mc.class'
 local log = require 'mc.logging'
+local bs = require 'mc.bitstring'
 local singleton = require 'mc.singleton'
 local vos = require 'utils.vos'
 local worker = require 'worker.core'
@@ -100,7 +101,7 @@ function canbus:send(msg_type, msg_chan, msg)
         dest_id = 0,
         src_id = channel.channel,
         eff_flag = 0,
-        rtr_flag = 1,
+        rtr_flag = 0,
         extend = 1
     })
     if not can_id then
@@ -130,7 +131,7 @@ function canbus:recv()
     -- 注册一个基于CANBUS的消息类型，专门处理收到的CANBUS消息
     skynet.register_protocol({
         name = 'CAN-FD',
-        id = 251,
+        id = common.canfd_options.RECV_PROTOCOL_ID,
         pack = skynet.pack,
         unpack = skynet.unpack
     })
