@@ -16,8 +16,41 @@ local mdb = require 'mc.mdb'
 local class = require 'mc.class_mgnt'
 local privilege = require 'mc.privilege'
 
+local can_mgmt_class_types = require 'class.types.CANMgmt'
+
+local CANMgmt = {
+    ['prop_configs'] = {
+        ['Identifier'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['description'] = 'CAN设备标识，用于标识在CAN协议传输时的消息来源和目的标识，在CAN设备管理域内唯一',
+            ['validator'] = can_mgmt_class_types.Identifier
+        },
+        ['Channels'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['description'] = 'CAN设备管理的可用总线集合，数组中每个元素都表征一个可用的CAN设备总线通道，如：0就表示CAN0通道可用',
+            ['validator'] = can_mgmt_class_types.Channels
+        },
+        ['Enabled'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Boolean',
+            ['default'] = false,
+            ['description'] = 'CAN设备管理的使能标识，表征当前环境是否要使能CAN。true：使能；false：禁用',
+            ['validator'] = can_mgmt_class_types.Enabled
+        }
+    },
+    ['default_props'] = {
+        ['Identifier'] = 255,
+        ['Channels'] = can_mgmt_class_types.Channels.default[1],
+        ['Enabled'] = false
+    }
+}
+
 local M = {}
 
 function M.init(bus)
+    class('CANMgmt', CANMgmt):set_bus(bus)
 end
 return M

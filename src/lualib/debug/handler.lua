@@ -10,13 +10,15 @@
 
 local class = require 'mc.class'
 local log = require 'mc.logging'
+local bs = require 'mc.bitstring'
 local singleton = require 'mc.singleton'
-local canbus_mgmt = require 'canbus'
+local definition = require 'canbus.definition'
+local canbus_collection = require 'canbus.collection'
 
 local sf = string.format
-local debug_hander = class()
+local debug_handler = class()
 
-function debug_hander:ctor()
+function debug_handler:ctor()
     -- do nothing
     log:notice('debug handler is generated.')
 end
@@ -31,7 +33,7 @@ local function check_channel(channel)
     return false
 end
 
-function debug_hander:send_test_boardcast(channel)
+function debug_handler:send_test_boardcast(channel)
     local ok, chan = check_channel(channel)
     if not ok then
         return false
@@ -40,8 +42,20 @@ function debug_hander:send_test_boardcast(channel)
     log:notice('prepare to send test boardcast to channel [%d]', chan)
     log:mdbctl_log('Sending test boardcast ...\n')
 
-    -- generate a hello message and send to channel
-    ok = canbus_mgmt.get_instance():send('hello', chan)
+    -- generate a test boardcast message [test boardcast identifier is fixed to 0]
+    local payload = bs.new([[<<cmd, reserved, identifier, channel>>]]):pack({
+        cmd = definition.can_cmds.DEBUG_BOARDCAST_SEND,
+        reserved = 0,
+        identifier = 0,
+        channel = channel
+    })
+    if not payload then
+        log:error('generate test boardcast message payload failed.')
+        return false
+    end
+
+    -- send via channel with boardcast
+    ok = canbus_collection.get_instance():send(payload, channel, definition.dest.BOARDCAST)
     if not ok then
         log:mdbctl_log('Send test boardcast failed.\n')
         return false
@@ -51,14 +65,14 @@ function debug_hander:send_test_boardcast(channel)
     return true
 end
 
-function debug_hander:print_metrics(channel)
+function debug_handler:print_metrics(channel)
     local chan = channel
     if not channel then
         chan = 0xFF
     end
     log:notice('prepare to print metrics for channel [%d]', chan)
 
-    local metrics = canbus_mgmt.get_instance():get_metrics(chan)
+    local metrics = canbus_collection.get_instance():get_metrics(chan)
     if not (metrics and next(metrics)) then
         log:mdbctl_log('There is no metrics.\n')
         return ''
@@ -83,4 +97,4 @@ function debug_hander:print_metrics(channel)
     return result
 end
 
-return singleton(debug_hander)
+return singleton(debug_handler)

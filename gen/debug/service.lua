@@ -34,11 +34,6 @@ local bmc_datasync_service = class()
 
 bmc_datasync_service.package = 'bmc_datasync'
 
-function bmc_datasync_service:CreateRemoteAccess(prop_setting_cb)
-    return object_manage.create_object('RemoteAccess', 'RemoteAccess_0', '/bmc/kepler/Debug/RemoteAccess',
-        prop_setting_cb)
-end
-
 function bmc_datasync_service:ImplRemoteAccessCANSendTestBoardcast(cb)
     model.ImplRemoteAccessCANSendTestBoardcast(cb)
 end
@@ -69,6 +64,8 @@ function bmc_datasync_service:ctor(bus)
 end
 
 function bmc_datasync_service:init()
+    object_manage.create_object('RemoteAccess', '/bmc/kepler/Debug/RemoteAccess', '/bmc/kepler/Debug/RemoteAccess')
+        .ObjectName = 'RemoteAccess_0'
 end
 
 return bmc_datasync_service

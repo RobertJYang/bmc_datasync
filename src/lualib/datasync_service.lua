@@ -10,8 +10,10 @@
 
 local class = require 'mc.class'
 local log = require 'mc.logging'
+local object_manage = require 'mc.mdb.object_manage'
+local reboot_manage = require 'mc.mdb.micro_component.reboot'
 local base_service = require 'bmc_datasync.service'
-local canbus_mgmt = require 'canbus'
+local canbus_collection = require 'canbus.collection'
 
 local datasync_service = class(base_service)
 
@@ -29,7 +31,7 @@ local function check_debug_enabled()
     end
 
     -- The initialize will return while the debug library fails to load
-    ok, msg = pcall(require, 'bmc_datasync.lualib.canbus_test')
+    ok, msg = pcall(require, 'debug.handler')
     if not ok then
         log:notice('canbus testing library fails to load, error: %s', msg)
         return false
@@ -67,15 +69,62 @@ function datasync_service:init_debug_handler()
 end
 
 function datasync_service:ctor()
-    log:notice('bmc_datasync app is created.')
+    log:notice('bmc_datasync app is created')
     -- do nothing
+end
+
+function datasync_service:exit()
+    canbus_collection.get_instance():close()
+    log:notice('bmc_datasync app exit completed')
+end
+
+function datasync_service:register_object_callbacks()
+    object_manage.on_add_object(self.bus, function(class_name, object, position)
+        if class_name == 'CANMgmt' then
+            canbus_collection.get_instance():register(self.bus, object)
+        end
+    end)
+end
+
+function datasync_service:register_reboot_callbacks()
+    reboot_manage.on_prepare(function (...)
+        canbus_collection.get_instance():close()
+        log:notice('bmc_datasync reboot prepare completed')
+        return 0
+    end)
+    reboot_manage.on_action(function (...)
+        log:notice('bmc_datasync reboot action completed')
+        return 0
+    end)
+    reboot_manage.on_cancel(function (...)
+        -- NOTE: need re-initialize the canbus while reboot prepare is done then cancelled
+        log:notice('bmc_datasync reboot is cancelled')
+    end)
+end
+
+function datasync_service:register_procedure_callbacks()
+    -- register heartbeat via canbus procedure callbacks
+    local callbacks = require 'canbus.heartbeat'
+    if not callbacks then
+        callbacks.get_instance():register()
+    end
+
+    log:notice('bmc_datasync register procedure callbacks completed')
 end
 
 function datasync_service:init()
     self.super.init(self)
 
-    -- initialize canbus management instance and debug hanlder
-    canbus_mgmt.get_instance():recv()
+    -- register discovery object callbacks
+    self:register_object_callbacks()
+
+    -- register reboot initialize callbacks
+    self:register_reboot_callbacks()
+
+    -- register procedure callbacks
+    self:register_procedure_callbacks()
+
+    -- initialize application debug handler
     self:init_debug_handler()
     log:notice('bmc_datasync app is initialized.')
 end
