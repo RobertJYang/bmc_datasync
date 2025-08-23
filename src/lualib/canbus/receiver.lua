@@ -10,16 +10,16 @@
 
 local skynet = require 'skynet'
 local log = require 'mc.logging'
-local common = require 'canbus.common'
+local definition = require 'canbus.definition'
 
 skynet.register_protocol({
     name = 'CAN-FD',
-    id = common.canfd_options.RECV_PROTOCOL_ID,
+    id = definition.can_protocol_id,
     pack = skynet.pack,
     unpack = skynet.unpack
 })
 
-return function (worker)
+return function(worker)
     local driver_ok, canbus_driver = pcall(require, 'libsoc_adapter.canbus')
     if not driver_ok then
         log:error('load canbus driver failed, error: %s', canbus_driver)
@@ -30,13 +30,19 @@ return function (worker)
     log:notice('canbus [%s] recv worker is started ...', channel)
 
     local driver = canbus_driver.new(channel)
+    local options = {
+        definition.can_frame_max_size.CANFD,
+        definition.can_frame_timeout.RECV,
+        definition.can_frame_type.CANFD
+    }
     while worker:is_running() do
-        local ok, msg = pcall(driver.read_canfd, driver, 100)
+        -- NOTE: read 2nd argument is can_id, current is useless for driver and fixed to 0
+        local ok, msg = pcall(driver.read, driver, 0, table.unpack(options))
         if not ok then
             log:info('canbus [%s] read from canbus failed, error: %s', channel, msg)
-            skynet.sleep(100)
-        else
-            skynet.send('.bmc_datasync', 'CAN-FD', 'recv', msg)
+            goto continue
         end
+        skynet.send('.bmc_datasync', 'CAN-FD', 'recv', {channel = channel, msg = msg})
+        ::continue::
     end
 end

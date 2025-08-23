@@ -17,6 +17,7 @@ local CMD = {}
 local app = nil
 
 function CMD.exit()
+    app:exit()
     log:info('bmc_datasync service exit')
 end
 

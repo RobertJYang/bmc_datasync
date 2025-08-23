@@ -1,8 +1,41 @@
 {
-    "defs": {},
+    "defs": {
+        "CANMgmt": {
+            "properties": {
+                "Identifier": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "Channels": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "Enabled": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        }
+    },
     "id": "bmc",
     "type": "object",
-    "patternProperties": {},
+    "patternProperties": {
+        "^CANMgmt_": {
+            "$ref": "#/defs/CANMgmt"
+        }
+    },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
     "structs": {
         "DetailItem": {

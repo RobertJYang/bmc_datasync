@@ -1,5 +1,11 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.12] -2025-08-23
+* 增加 CANBUS 通道集合以及对应的对象注册以及回调处理
+* 增加 CANBUS 通道对于远程通信心跳的发送和接收处理
+* 优化 CANBUS 通道命令集合处理，归一化命令集合
+* 优化 CANBUS 的调测命令处理
+
 ## [1.70.11] -2025-06-10
 * 修复 CANBUS 写消息失败以及对应访问接口变更问题
 
