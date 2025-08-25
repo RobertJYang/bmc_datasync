@@ -1,5 +1,10 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.13] -2025-08-23
+* 优化 CANBUS 在README中无法支持 plantUML 插件的问题
+* 优化 CANBUS 接收到消息之后的分帧处理
+* 增加 CANBUS 的消息分发处理
+
 ## [1.70.12] -2025-08-23
 * 增加 CANBUS 通道集合以及对应的对象注册以及回调处理
 * 增加 CANBUS 通道对于远程通信心跳的发送和接收处理
