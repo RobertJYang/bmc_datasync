@@ -13,46 +13,61 @@
 ## 2.1 CAN-FD 总线介绍
 在不同的设备之间有一条 CAN-FD 总线，每个BMC设备相当于挂接在这个总线上的设备，可以从总线获取或者向总线发布数据。如下图：
 
-```plantuml
-@startuml
+```mermaid
+flowchart TD
+    %% define style of flowchart
+    classDef busNode fill:#999, stroke:#333, stroke-width:4px
+    classDef deviceNode fill:#999, stroke:#333, stroke-width:2px
 
-title CAN-FD总线通信示意图
+    %% define nodes
+    Bus[CAN-FD]:::busNode
+    Device1[device A]:::deviceNode
+    Device2[device B]:::deviceNode
+    Device3[device C]:::deviceNode
 
-package "Bus" {
-    [CAN-FD] <<Bus>>
-}
+    %% define connections and flows between devices and bus
+    Bus -- 订阅消息 --> Device1
+    Device1 -- 发布消息 --> Bus
 
-package "Devices" {
-    [device A] <<Device>>
-    [device B] <<Device>>
-    [device C] <<Device>>
-}
+    Bus -- 订阅消息 --> Device2
+    Device2 -- 发布消息 --> Bus
 
-' device connect to bus
-[CAN-FD] -[#ff0000]-> [device A]: mount and dataflow
-[CAN-FD] -[#ff0000]-> [device B]: mount and dataflow
-[CAN-FD] -[#ff0000]-> [device C]: mount and dataflow
-
-' device upload data to bus
-[device A] -[#ff9f43]-> [CAN-FD]: publish the message from device A
-[device B] -[#ff9f43]-> [CAN-FD]: publish the message from device B
-[device C] -[#ff9f43]-> [CAN-FD]: publish the message from device C
-
-' device download data from bus
-[CAN-FD] -[#59a14f]-> [device A]: subscribe the message from bus
-[CAN-FD] -[#59a14f]-> [device B]: subscribe the message from bus
-[CAN-FD] -[#59a14f]-> [device C]: subscribe the message from bus
-
-legend right
-    color labels:
-    <color:#ff0000>- mount related device to bus
-    <color:#ff9f43>- publish dataflow from device to bus
-    <color:#59a14f>- subscribe dataflow from bus to device
-end legend
-@enduml
+    Bus -- 订阅消息 --> Device3
+    Device3 -- 发布消息 --> Bus
 ```
 
 ## 2.2 CAN-FD 总线应用框架
+
+### 2.2.1 CAN-FD 总线应用框架处理流程总览
+
+```mermaid
+flowchart LR
+    A@{shape: stadium, label: "service start"}
+    B@{shape: win-pane, label: "canbus definitions"}
+    Comment@{shape: braces, label: "NOTE：当前 dispatcher 主要作用于对象的分发处理，后续住部分存在瓶颈，需要使用队列进行分流优化处理"}
+    style Comment color:red
+    subgraph MAIN
+        direction TB
+        direction TB
+        A --> collection
+        collection --> |channels supported|instanceA & instanceB
+        instanceA --> |listen canbus|dispatcher
+        instanceB --> |listen canbus|dispatcher
+        A --> |register message handlers|dispatcher
+        dispatcher --> |command heartbeat|heartbeat
+        dispatcher --> |command 1|handler1
+        dispatcher --> |command 2|handler2
+        dispatcher --> |command ...|handler...
+    end
+    subgraph DEF
+        direction TB
+        B
+    end
+    DEF --> |definitions flow|MAIN
+    Comment
+```
+
+### 2.2.2 CAN-FD 总线应用框架代码结构
 
 当前 CAN-FD 总线总体上使用场景受限，因此当前基于 CAN-FD 总线的消息收发应用框架实现在 bmc_datasync/canbus 中。具体的应用框架代码说明如下：
 
@@ -66,11 +81,12 @@ src
         |-- init.lua  ###### 实现基于 CAN-FD 总线的测试广播消息的发送，以及 CAN-FD 总线的数据统计信息
   |-- lualib
     |-- canbus
-      |-- collection.lua  ## 实现 CANBUS 总线集合类处理，采用单例模式提供对外的总线初始化，批量发送，统计信息等功能接口
       |-- definition.lua  ## 实现 CANBUS 的全局常量定义
+      |-- collection.lua  ## 实现 CANBUS 总线集合类处理，采用单例模式提供对外的总线初始化，批量发送，统计信息等功能接口
       |-- instance.lua  #### 实现单个 CANBUS 的总线类处理，提供对外的单个总线实例的初始化，发送，接收等功能接口
-      |-- hello.lua  ####### 实现 CANBUS 的心跳报文处理
       |-- receiver.lua  #### 实现 CANBUS 消息异步接收类处理
+      |-- dispatcher.lua  ## 实现 CANBUS 消息的分发和监控处理
+      |-- heartbeat.lua  ### 实现 CANBUS 的心跳报文处理
   |-- service
     |-- main.lua  ########## bmc_datasync 组件的服务启用入口
 ```

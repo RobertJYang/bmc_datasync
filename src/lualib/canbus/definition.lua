@@ -49,10 +49,21 @@ definition.can_cmds = {
 -- the protocol id: canbus message received from driver and passed to skynet queue
 definition.can_protocol_id = 0xFA
 
--- the timeout threshold that a message transmitted via driver (unit: ms)
+-- the timeout threshold that a message frame transmitted via driver (unit: ms)
 definition.can_frame_timeout = {
     SEND = 100,
     RECV = 100
+}
+
+-- the timeout threshold that a whole message transmission in monitoring
+definition.can_transmission_monitor = {
+    INTERVAL = 50, -- unit: ms
+    TICKS = 20
+}
+
+-- the message dispatch interval in monitoring
+definition.can_dispatch = {
+    INTERVAL = 100, -- unit: ms
 }
 
 -- the status of canbus instances

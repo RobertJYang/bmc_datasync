@@ -18,6 +18,7 @@ local class = require 'mc.class'
 local singleton = require 'mc.singleton'
 local definition = require 'canbus.definition'
 local canbus_instance = require 'canbus.instance'
+local canbus_dispatcher = require 'canbus.dispatcher'
 
 local canbus_collection = class()
 
@@ -77,26 +78,8 @@ function canbus_collection:listen()
         return false
     end
 
-    -- register a skynet protocol named CAN-FD for receiving and distributing specified canfd message
-    skynet.register_protocol({
-        name = 'CAN-FD',
-        id = definition.can_protocol_id,
-        pack = skynet.pack,
-        unpack = skynet.unpack
-    })
-    skynet.dispatch('CAN-FD', function(_, _, cmd, ...)
-        local ok, ret
-        local handler = canbus_msg_handler[cmd]
-        if not handler then
-            log:error('can-fd message [cmd: %s] has no handler to process', cmd)
-            skynet.ret(skynet.pack(ret))
-        end
-        ok, ret = pcall(handler, self, ...)
-        if not ok then
-            log:error('can-fd message [cmd: %s] process failed, error: %s', cmd, ret)
-        end
-        skynet.ret(skynet.pack(ret))
-    end)
+    -- initialize the canbus message dispatcher
+    canbus_dispatcher.get_instance():initialize()
 
     -- start listening task worker listen on each channel in collections 
     for k, v in pairs(self.collections) do
@@ -193,31 +176,6 @@ function canbus_collection:send(msg, channel, dest)
 
     -- send message successfully as long as a channel succeed to send
     return true
-end
-
--- the table is used to restore all registries of different message types and handlers
-local canbus_msg_handler = {}
-function canbus_collection:register_cmd_handler(cmd, handler)
-    local found = false
-    for _, v in pairs(definition.can_cmds) do
-        if cmd == v then
-            found = true
-            break
-        end
-    end
-
-    if not found or not handler then
-        log:error('canbus cmd [%s] or handler [%s] is invalid', cmd, handler)
-        return
-    end
-
-    if canbus_msg_handler[cmd] then
-        log:warn('canbus cmd [%s] has handler and ignore registry', cmd)
-        return
-    end
-
-    canbus_msg_handler[cmd] = handler
-    log:notice('canbus cmd [%s] handler is registered completed', cmd)
 end
 
 return singleton(canbus_collection)

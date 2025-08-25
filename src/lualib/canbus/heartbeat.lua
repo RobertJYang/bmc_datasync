@@ -14,6 +14,7 @@ local log = require 'mc.logging'
 local vos = 'utils.vos'
 local definition = require 'canbus.definition'
 local canbus_collection = require 'canbus.collection'
+local canbus_dispatcher = require 'canbus.dispatcher'
 
 local heartbeat = {}
 
@@ -28,8 +29,8 @@ function heartbeat.register()
         return
     end
 
-    -- register callbacks
-    canbus_collection.get_instance():register_cmd_handler(definition.can_cmds.HEARTBEAT_RECV, heartbeat.recv)
+    -- register callbacks to dispatcher
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.HEARTBEAT_RECV, heartbeat.recv)
 
     -- start heartbeat sending task
     skynet.fork_once(function ()
