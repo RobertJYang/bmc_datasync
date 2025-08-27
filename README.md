@@ -63,7 +63,14 @@ flowchart LR
         direction TB
         B
     end
+    subgraph ACTOR
+        direction TB
+        ActorA
+        ActorB
+    end
     DEF --> |definitions flow|MAIN
+    ACTOR --> |get remote property|MAIN
+    ACTOR --> |call remote method |MAIN
     Comment
 ```
 
@@ -75,10 +82,6 @@ flowchart LR
 mds
   |-- model.json  ########## 实现整体的 CAN-FD 功能的使能，以及通用配置模型定义
 src
-  |-- debug
-    |-- lualib
-      |-- canbus_test
-        |-- init.lua  ###### 实现基于 CAN-FD 总线的测试广播消息的发送，以及 CAN-FD 总线的数据统计信息
   |-- lualib
     |-- canbus
       |-- definition.lua  ## 实现 CANBUS 的全局常量定义
@@ -87,6 +90,9 @@ src
       |-- receiver.lua  #### 实现 CANBUS 消息异步接收类处理
       |-- dispatcher.lua  ## 实现 CANBUS 消息的分发和监控处理
       |-- heartbeat.lua  ### 实现 CANBUS 的心跳报文处理
+      |-- remote.lua  ###### 实现基于 CANBUS 的远程访问，包括远程属性访问和远程方法调用
+    |-- debug
+      |-- handler.lua  ##### 实现基于 CAN-FD 总线的调测命令
   |-- service
     |-- main.lua  ########## bmc_datasync 组件的服务启用入口
 ```

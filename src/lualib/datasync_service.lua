@@ -106,7 +106,18 @@ function datasync_service:register_procedure_callbacks()
     -- register heartbeat via canbus procedure callbacks
     local callbacks = require 'canbus.heartbeat'
     if not callbacks then
-        callbacks.get_instance():register()
+        log:error('canbus heartbeat submodule is missing, register failed.')
+    else
+        callbacks.register()
+    end
+    
+
+    -- register remote call via canbus procedure callbacks
+    callbacks = require 'canbus.remote'
+    if not callbacks then
+        log:error('canbus remote call submodule is missing, register failed')
+    else
+        callbacks.register(self.bus)
     end
 
     log:notice('bmc_datasync register procedure callbacks completed')
