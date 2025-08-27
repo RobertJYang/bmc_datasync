@@ -175,7 +175,7 @@ function canbus_collection:send(msg, channel, dest)
     end
 
     -- send message successfully as long as a channel succeed to send
-    return true
+    return true, trans_id
 end
 
 return singleton(canbus_collection)

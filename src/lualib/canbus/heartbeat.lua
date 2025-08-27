@@ -70,24 +70,34 @@ function heartbeat.send()
     end
 end
 
-function heartbeat.recv(collections, data)
-    -- validate heartbeat message is valid or not
-    local channel, msg = data.channel, data.msg
-    local can_id = definition.can_id_pattern:unpack(msg:sub(1, 4))
-    local payload = heartbeat.payload_pattern:unpack(msg:sub(5))
-    if not can_id or not payload then
-        log:error('channel [%s] heartbeat message format is invalid', channel)
-        return
-    end
-
-    if can_id.frame_id ~= 1 or payload.cmd ~= definition.can_cmds.HEARTBEAT_SEND then
-        log:notice('channel [%s] heartbeat frame [%s] is invalid and ignore it', channel, can_id.frame_id)
-        return
-    end
-
+local function validate_message(can_id, msgs)
     -- ignore the self heartbeat
-    if can_id.src_id == collections.identifier then
-        log:info('channel [%s] heartbeat is self', channel)
+    local identifier = canbus_collection.get_instance().identifier
+    if can_id.src_id == identifier then
+        log:info('heartbeat is self [id: %s] and ignore it', identifier)
+        return false
+    end
+
+    if not msgs or type(msgs) ~= 'table' or not next(msgs) then
+        log:error('heartbeat message format is invalid')
+        return false
+    end
+
+    local msg = #msgs == 1 and msgs[1]
+    if not msg then
+        log:error('heartbeat message is multiple frames')
+        return false
+    end
+
+    return true
+end
+
+-- process heartbeat message
+function heartbeat.recv(can_id, channel, msgs)
+    log:debug('canbus heartbeat is received from channel [%s]', channel)
+
+    -- validate heartbeat message is valid or not
+    if not validate_message(can_id, msgs) then
         return
     end
 
@@ -108,10 +118,26 @@ function heartbeat.monitor()
         if cur_tick - v.tick > definition.heartbeat_interval.MONITOR then
             v.times = v.time + 1
             log:notice('BMC [%s] heartbeat is timeout for [%d] times')
+        else
+            goto continue
         end
+
+        -- generate a running log while the heartbeat lost reaches running threshold
         if not v.is_running and v.times >= definition.heartbeat_threshold.RUNNING then
             log:running(log.RLOG_INFO, 'BMC [%s] heartbeat is lost')
             v.is_running = true
+        end
+
+        -- generate a maintenance log while the heartbeat lost reaches maintenance threshold
+        if not v.is_maintenance and v.times >= definition.heartbeat_threshold.MAINTENANCE then
+            -- NOTE: to be fixed by specified business strategy
+            v.is_maintenance = true
+        end
+
+        -- generate a alarm while the heartbeat lost reaches alarm threshold
+        if not v.alarmed and v.times >= definition.heartbeat_threshold.ALARM then
+            -- NOTE: to be fixed by specified business strategy
+            v.alarmed = true
         end
         ::continue::
     end

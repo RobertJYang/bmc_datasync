@@ -30,6 +30,8 @@ definition.can_id_pattern = bs.new([[<<
     rtr_flag:1,
     extend:1
 >>]])
+definition.can_id_offset = 4
+
 
 -- all commands over canbus
 definition.can_cmds = {
@@ -43,7 +45,9 @@ definition.can_cmds = {
     PROPERTY_SYNC_SEND = 0x31,
     -- remote call cmds [0x41, 0x4F], send is odd, recv is even
     REMOTE_CALL_SEND = 0x41,
-    REMOTE_CALL_RECV = 0x42
+    REMOTE_CALL_RECV = 0x42,
+    REMOTE_GET_PROPERTY_SEND = 0x43,
+    REMOTE_GET_PROPERTY_RECV = 0x43
 }
 
 -- the protocol id: canbus message received from driver and passed to skynet queue
@@ -118,4 +122,32 @@ definition.heartbeat_threshold = {
     -- report alarm event while the timeout monitor greater than 10 times
     ALARM = 10
 }
+
+-- remote property / calling arguments keys
+definition.remote_access_keys = {
+    SERVICE = "Service:",
+    PATH = "Path:",
+    INTERFACE = "Interface:",
+    METHOD = "Method:",
+    SIGNATURE = "Signature:",
+    PROPERTIES = "Properties:",
+    ARGUMENTS = "Arguments"
+}
+
+-- remote property / calling errors
+definition.remote_access_errors = {
+    OK = 0,
+    INVALID_CHANNEL = 1,
+    INVALID_DESTINATION = 2,
+    IS_BUSY = 3,
+    TIMEOUT = 4
+}
+
+-- remote property / calling threshold
+definition.remote_access_threshold = {
+    CALL = 5000, -- unit: ms
+    GET_PROPERTY = 3000, -- unit: ms
+    STEP = 100
+}
+
 return definition

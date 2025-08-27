@@ -25,8 +25,8 @@ function canbus_dispatcher:ctor()
     log:notice('canbus message dispatcher is created')
 end
 
-function canbus_dispatcher:validate_message(msg)
-    local can_id = definition.can_id_pattern:unpack(msg:sub(1, 4))
+function canbus_dispatcher:validate_message(channel, msg)
+    local can_id = definition.can_id_pattern:unpack(msg:sub(1, definition.can_id_offset))
     if not can_id then
         log:notice('message is invalid and ignore it')
         return false
@@ -35,13 +35,18 @@ function canbus_dispatcher:validate_message(msg)
     if can_id.last == 0 then
         -- current frame is not last, so restore message to maps
         if not self.message_maps[can_id.trans_id] then
-            self.message_maps[can_id.trans_id] = {[can_id.frame_id] = msg}
+            self.message_maps[can_id.trans_id] = {[can_id.frame_id] = msg:sub(definition.can_id_offset + 1)}
         else
-            self.message_maps[can_id.trans_id][can_id.frame_id] = msg
+            self.message_maps[can_id.trans_id][can_id.frame_id] = msg:sub(definition.can_id_offset + 1)
         end
     else
         -- record last frame id of a transmission
-        self.trans_frames[can_id.trans_id] = {last_frame = can_id.frame_id, timeout_ticks = 0}
+        self.trans_frames[can_id.trans_id] = {
+            last_frame = can_id.frame_id,
+            can_id = can_id,
+            channel = channel,
+            timeout_ticks = 0
+        }
     end
     return true
 end
@@ -70,7 +75,7 @@ function canbus_dispatcher:dispatch_monitor()
                 end
 
                 -- move completed message to dispatch queue
-                self.message_dispatched[k] = self.message_maps[k]
+                self.message_dispatched[k] = {msgs = self.message_maps[k], can_id = v.can_id, channel = v.channel}
                 table.insert(remove_maps, k)
                 ::continue::
             end
@@ -95,9 +100,9 @@ function canbus_dispatcher:dispatch()
             -- start monitor all dispatching messages
             local remove_maps = {}
             for k, v in pairs(self.message_dispatched) do
-                local cmd = tonumber(v[1]:sub(1)) -- 1st byte is fixed to cmd
+                local cmd = string.byte(v.msgs[1]:sub(1, 2)) -- 1st byte is fixed to cmd
                 if not cmd then
-                    log:warn('message [cmd: %s] is invalid, drop this message', v[1]:sub(1))
+                    log:warn('message [cmd: %s] is invalid, drop this message', cmd)
                     table.insert(remove_maps, k)
                     goto dispatch_continue
                 end
@@ -109,7 +114,12 @@ function canbus_dispatcher:dispatch()
                     goto dispatch_continue
                 end
 
-                handler(v)
+                local ok, ret = pcall(handler, v.can_id, v.channel, v.msgs)
+                if not ok then
+                    log:error('dispatch and handle message failed, error: %s', ret)
+                end
+
+                -- the dispatched message will be removed regardless of the handle result
                 table.insert(remove_maps, k)
                 ::dispatch_continue::
             end
@@ -139,7 +149,7 @@ function canbus_dispatcher:initialize()
         end
 
         -- NOTE: here only validate and distribute message to slots [and channel is useless]
-        skynet.ret(skynet.pack(self:validate_message(data.msg)))
+        skynet.ret(skynet.pack(self:validate_message(data.channel, data.msg)))
     end)
 
     -- start a task to monitor each transmission of message with timeout

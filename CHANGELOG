@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.14] -2025-08-25
+* 修复 CANBUS 心跳检测机制适配 dispatcher 以及部分bugs
+* 增加 CANBUS 消息的收取以及远程调用方法和获取属性特性
+
 ## [1.70.13] -2025-08-23
 * 优化 CANBUS 在README中无法支持 plantUML 插件的问题
 * 优化 CANBUS 接收到消息之后的分帧处理
