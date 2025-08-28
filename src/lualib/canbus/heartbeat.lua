@@ -18,7 +18,7 @@ local canbus_dispatcher = require 'canbus.dispatcher'
 
 local heartbeat = {}
 
-heartbeat.payload_pattern = bs.new([[<<cmd, reserved, identifier, channel, magic:32/little>>]])
+heartbeat.payload_pattern = bs.new([[<<cmd, identifier, channel>>]])
 
 heartbeat.collections = {}
 
@@ -54,11 +54,9 @@ function heartbeat.send()
     local collections = canbus_collection.get_instance().collections
     for k, v in pairs(collections) do
         local payload = heartbeat.payload_pattern:pack({
-            cmd = definition.can_cmds.DEBUG_BOARDCAST_SEND,
-            reserved = 0,
+            cmd = definition.can_cmds.HEARTBEAT_SEND,
             identifier = v.identifier,
-            channel = k,
-            magic = v.magic
+            channel = k
         })
         if not payload then
             log:warn('canbus [%s] heartbeat payload generate failed.', k)
