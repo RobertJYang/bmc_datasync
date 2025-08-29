@@ -49,7 +49,7 @@ local function clear_test_data(exit_test)
     end
 end
 
-local check_ready_conds = {
+local ready_checks = {
     {
         service = 'bmc.kepler.bmc_datasync',
         path = '/bmc/kepler/bmc_datasync/MicroComponent'
@@ -61,7 +61,7 @@ local function wait_test_resource_is_ready(bus)
     local check_ok = false
     for i = 1, 20 do
         local passed = true
-        for k, v in ipairs(check_ready_conds) do
+        for k, v in ipairs(ready_checks) do
             local err = dbus_tool.ping(bus, v.service, v.path)
             if err then
                 passed = false

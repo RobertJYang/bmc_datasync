@@ -15,7 +15,9 @@
 local log = require 'mc.logging'
 local bs = require 'mc.bitstring'
 local class = require 'mc.class'
+local utils = require 'mc.utils'
 local singleton = require 'mc.singleton'
+local file_checker = require 'utils.file'
 local definition = require 'canbus.definition'
 local canbus_instance = require 'canbus.instance'
 local canbus_dispatcher = require 'canbus.dispatcher'
@@ -176,6 +178,42 @@ function canbus_collection:send(msg, channel, dest)
 
     -- send message successfully as long as a channel succeed to send
     return true, trans_id
+end
+
+function canbus_collection:dump_canbus(path)
+    -- makeup dump content
+    local content = {}
+    if not self.canbus_enabled then
+        table.insert(content, 'canbus is not enabled.\n')
+    else
+        -- makeup the title
+        local items = {}
+        local format = {'%-10s', '%-12s', '%-12s', '%-20s'}
+        local title = {'Channel', 'Send Count', 'Recv Count', 'Send Failed Count'}
+        for i =  1, #format do
+            table.insert(items, string.format(format[i], title[i]))
+        end
+        table.insert(content, table.concat(items, '|'))
+
+        -- makeup the content
+        local metrics = self:get_metrics(0xFF)
+        for _, v in ipairs(metrics) do
+            items = {v.channel, v.send_count, v.recv_count, v.send_failed}
+            for i = 1, #format do
+                items[i] = string.format(format[i], items[i])
+            end
+            table.insert(content, table.concat(items, '|'))
+        end
+    end
+
+    -- dump content into file
+    local fd = file_checker.open_s(path .. '/canbus_metrics.txt', 'w')
+    if not fd then
+        log:error('dump canbus failed, because file open failed')
+        return
+    end
+    utils.safe_close_file(fd, fd.write, fd, table.concat(content, '\n'))
+    utils.chmod(path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
 end
 
 return singleton(canbus_collection)

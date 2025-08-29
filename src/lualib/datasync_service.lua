@@ -10,8 +10,10 @@
 
 local class = require 'mc.class'
 local log = require 'mc.logging'
+local file_checker = require 'utils.file'
 local object_manage = require 'mc.mdb.object_manage'
 local reboot_manage = require 'mc.mdb.micro_component.reboot'
+local debug_manage = require 'mc.mdb.micro_component.debug'
 local base_service = require 'bmc_datasync.service'
 local canbus_collection = require 'canbus.collection'
 
@@ -113,7 +115,7 @@ function datasync_service:register_procedure_callbacks()
     
 
     -- register remote call via canbus procedure callbacks
-    callbacks = require 'canbus.remote'
+    callbacks = require 'canbus.remote_access'
     if not callbacks then
         log:error('canbus remote call submodule is missing, register failed')
     else
@@ -123,13 +125,37 @@ function datasync_service:register_procedure_callbacks()
     log:notice('bmc_datasync register procedure callbacks completed')
 end
 
+function datasync_service:register_debug_callbacks()
+    debug_manage.on_dump(function(ctx, path)
+        log:notice('bmc_datasync dump start ...')
+
+        -- validate the file and open it
+        local ok = file_checker.check_realpath_before_open_s(path)
+        if ok ~= 0 then
+            log:error('bmc_datasync dump failed, error: path is invalid, code: %s', ok)
+            return
+        end
+        ok = file_checker.check_shell_special_character_s(path)
+        if ok ~= 0 then
+            log:error('bmc_datasync dump failed, error: path has special chars, code: %s', ok)
+            return
+        end
+
+        -- dump canbus metrics
+        canbus_collection.get_instance().dump_canbus(path)
+    end)
+end
+
 function datasync_service:init()
     self.super.init(self)
 
     -- register discovery object callbacks
     self:register_object_callbacks()
 
-    -- register reboot initialize callbacks
+    -- register component debug callbacks
+    self:register_debug_callbacks()
+
+    -- register component reboot callbacks
     self:register_reboot_callbacks()
 
     -- register procedure callbacks

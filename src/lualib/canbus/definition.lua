@@ -47,7 +47,7 @@ definition.can_cmds = {
     REMOTE_CALL_SEND = 0x41,
     REMOTE_CALL_RECV = 0x42,
     REMOTE_GET_PROPERTY_SEND = 0x43,
-    REMOTE_GET_PROPERTY_RECV = 0x43
+    REMOTE_GET_PROPERTY_RECV = 0x44
 }
 
 -- the protocol id: canbus message received from driver and passed to skynet queue
@@ -131,7 +131,7 @@ definition.remote_access_keys = {
     METHOD = "Method:",
     SIGNATURE = "Signature:",
     PROPERTIES = "Properties:",
-    ARGUMENTS = "Arguments"
+    ARGUMENTS = "Arguments:"
 }
 
 -- remote property / calling errors

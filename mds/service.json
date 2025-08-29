@@ -1,11 +1,11 @@
 {
     "name": "bmc_datasync",
-    "version": "1.70.14",
+    "version": "1.70.15",
     "type": "application",
     "deployConfig": "bmc_core.service",
     "author": "Huawei",
     "license": "Mulan PSL v2",
-    "description": "data synchonization management between multiple BMC entities",
+    "description": "data synchronization management between multiple BMC entities",
     "codegen_policy": {
         "version": "18"
     },

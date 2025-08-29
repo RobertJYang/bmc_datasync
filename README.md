@@ -80,19 +80,21 @@ flowchart LR
 
 ```shell
 mds
-  |-- model.json  ########## 实现整体的 CAN-FD 功能的使能，以及通用配置模型定义
+  |-- model.json  ############### 实现整体的 CAN-FD 功能的使能，以及通用配置模型定义
+  |-- debug
+    |-- model.json  ############# 实现整体的 CAN-FD 调测功能的配置模型定义
 src
   |-- lualib
     |-- canbus
-      |-- definition.lua  ## 实现 CANBUS 的全局常量定义
-      |-- collection.lua  ## 实现 CANBUS 总线集合类处理，采用单例模式提供对外的总线初始化，批量发送，统计信息等功能接口
-      |-- instance.lua  #### 实现单个 CANBUS 的总线类处理，提供对外的单个总线实例的初始化，发送，接收等功能接口
-      |-- receiver.lua  #### 实现 CANBUS 消息异步接收类处理
-      |-- dispatcher.lua  ## 实现 CANBUS 消息的分发和监控处理
-      |-- heartbeat.lua  ### 实现 CANBUS 的心跳报文处理
-      |-- remote.lua  ###### 实现基于 CANBUS 的远程访问，包括远程属性访问和远程方法调用
+      |-- definition.lua  ####### 实现 CANBUS 的全局常量定义
+      |-- collection.lua  ####### 实现 CANBUS 总线集合类处理，采用单例模式提供对外的总线初始化，批量发送，统计信息等功能接口
+      |-- instance.lua  ######### 实现单个 CANBUS 的总线类处理，提供对外的单个总线实例的初始化，发送，接收等功能接口
+      |-- receiver.lua  ######### 实现 CANBUS 消息异步接收类处理
+      |-- dispatcher.lua  ####### 实现 CANBUS 消息的分发和监控处理
+      |-- heartbeat.lua  ######## 实现 CANBUS 的心跳报文处理
+      |-- remote_access.lua  #### 实现基于 CANBUS 的远程访问，包括远程属性访问和远程方法调用
     |-- debug
-      |-- handler.lua  ##### 实现基于 CAN-FD 总线的调测命令
+      |-- handler.lua  ########## 实现基于 CAN-FD 总线的调测命令
   |-- service
-    |-- main.lua  ########## bmc_datasync 组件的服务启用入口
+    |-- main.lua  ############### bmc_datasync 组件的服务启用入口
 ```
