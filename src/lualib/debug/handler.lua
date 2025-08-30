@@ -44,7 +44,7 @@ function debug_handler:send_test_boardcast(channel)
 
     -- generate a test boardcast message [test boardcast identifier is fixed to 0]
     local payload = bs.new([[<<cmd, reserved, identifier, channel>>]]):pack({
-        cmd = definition.can_cmds.DEBUG_BOARDCAST_SEND,
+        cmd = definition.can_cmds.DEBUG_BOARDCAST_REQ,
         reserved = 0,
         identifier = 0,
         channel = channel
