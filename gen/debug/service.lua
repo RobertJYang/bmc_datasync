@@ -17,10 +17,12 @@ local class = require 'mc.class'
 local object_manage = require 'mc.mdb.object_manage'
 
 local CANTypes = require 'debug.json_types.CAN'
+local RemoteAccessTypes = require 'debug.json_types.RemoteAccess'
 local PropertiesTypes = require 'debug.json_types.Properties'
 
 local RemoteAccess = mdb.register_object('/bmc/kepler/Debug/RemoteAccess', {
     {name = 'bmc.kepler.Debug.RemoteAccess.CAN', interface = CANTypes.interface},
+    {name = 'bmc.kepler.Debug.RemoteAccess', interface = RemoteAccessTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
 
@@ -40,6 +42,14 @@ end
 
 function bmc_datasync_service:ImplRemoteAccessCANPrintMetrics(cb)
     model.ImplRemoteAccessCANPrintMetrics(cb)
+end
+
+function bmc_datasync_service:ImplRemoteAccessRemoteAccessGetRemoteProperties(cb)
+    model.ImplRemoteAccessRemoteAccessGetRemoteProperties(cb)
+end
+
+function bmc_datasync_service:ImplRemoteAccessRemoteAccessRemoteCall(cb)
+    model.ImplRemoteAccessRemoteAccessRemoteCall(cb)
 end
 
 function bmc_datasync_service:ImplRemoteAccessPropertiesGetOptions(cb)
