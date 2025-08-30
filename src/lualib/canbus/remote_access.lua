@@ -24,8 +24,8 @@ function remote_access.register(bus)
     end
 
     -- register callbacks to dispatcher
-    canbus_co:register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_RECV, remote_access.prop_recv)
-    canbus_co:register_cmd_handler(definition.can_cmds.remote_access_RECV, remote_access.call_recv)
+    canbus_co:register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_REQ, remote_access.prop_recv)
+    canbus_co:register_cmd_handler(definition.can_cmds.REMOTE_CALL_REQ, remote_access.call_recv)
 
     -- initialize the remote call dbus handler
     remote_access.bus = bus
@@ -97,7 +97,7 @@ function remote_access.prop_recv(can_id, channel, msgs)
         end
     end
     canbus_collection.get_instance():send(table.concat({
-        string.char(definition.can_cmds.REMOTE_GET_PROPERTY_SEND), -- 1st byte of 1st frame is cmd
+        string.char(definition.can_cmds.REMOTE_GET_PROPERTY_RSP), -- 1st byte of 1st frame is cmd
         table.concat(properties, ',')
     }, ''), channel, can_id.src_id)
 end
@@ -150,7 +150,7 @@ function remote_access.call_recv(can_id, channel, msgs)
         return false
     end
     canbus_collection.get_instance():send(table.concat({
-        string.char(definition.can_cmds.REMOTE_GET_PROPERTY_SEND), -- 1st byte of 1st frame is cmd
+        string.char(definition.can_cmds.REMOTE_CALL_RSP), -- 1st byte of 1st frame is cmd
         items
     }, ''), channel, can_id.src_id)
 end
@@ -175,7 +175,7 @@ function remote_access.get_prop(channel, destination, service, path, interface, 
     -- properties will be combined using comma(,)
     remote_access.is_busy = true
     canbus_collection.get_instance():send(table.concat({
-        string.char(definition.can_cmds.REMOTE_GET_PROPERTY_SEND), -- 1st byte of 1st frame is cmd
+        string.char(definition.can_cmds.REMOTE_GET_PROPERTY_REQ), -- 1st byte of 1st frame is cmd
         definition.remote_access_keys.SERVICE .. service,
         definition.remote_access_keys.PATH .. path,
         definition.remote_access_keys.INTERFACE .. interface,

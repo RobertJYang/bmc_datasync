@@ -35,19 +35,19 @@ definition.can_id_offset = 4
 
 -- all commands over canbus
 definition.can_cmds = {
-    -- debug cmds [0x11, 0x1F], send is odd, recv is even
-    DEBUG_BOARDCAST_SEND = 0x11,
-    DEBUG_BOARDCAST_RECV = 0x12,
-    -- heartbeat cmds [0x21, 0x2F], send is odd, recv is even
-    HEARTBEAT_SEND = 0x21,
-    HEARTBEAT_RECV = 0x22,
-    -- datasync cmds [0x31, 0x3F], send is odd, recv is even
-    PROPERTY_SYNC_SEND = 0x31,
-    -- remote call cmds [0x41, 0x4F], send is odd, recv is even
-    REMOTE_CALL_SEND = 0x41,
-    REMOTE_CALL_RECV = 0x42,
-    REMOTE_GET_PROPERTY_SEND = 0x43,
-    REMOTE_GET_PROPERTY_RECV = 0x44
+    -- debug cmds [0x11, 0x1F], request is odd, response is even
+    DEBUG_BOARDCAST_REQ = 0x11,
+    DEBUG_BOARDCAST_RSP = 0x12,
+    -- heartbeat cmds [0x21, 0x2F], request is odd, response is even
+    HEARTBEAT_REQ = 0x21,
+    HEARTBEAT_RSP = 0x22,
+    -- datasync cmds [0x31, 0x3F], request is odd, response is even
+    PROPERTY_SYNC_REQ = 0x31,
+    -- remote call cmds [0x41, 0x4F], request is odd, response is even
+    REMOTE_CALL_REQ = 0x41,
+    REMOTE_CALL_RSP = 0x42,
+    REMOTE_GET_PROPERTY_REQ = 0x43,
+    REMOTE_GET_PROPERTY_RSP = 0x44
 }
 
 -- the protocol id: canbus message received from driver and passed to skynet queue

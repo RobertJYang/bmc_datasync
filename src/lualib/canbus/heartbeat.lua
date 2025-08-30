@@ -30,7 +30,7 @@ function heartbeat.register()
     end
 
     -- register callbacks to dispatcher
-    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.HEARTBEAT_RECV, heartbeat.recv)
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.HEARTBEAT_REQ, heartbeat.recv)
 
     -- start heartbeat sending task
     skynet.fork_once(function ()
@@ -54,7 +54,7 @@ function heartbeat.send()
     local collections = canbus_collection.get_instance().collections
     for k, v in pairs(collections) do
         local payload = heartbeat.payload_pattern:pack({
-            cmd = definition.can_cmds.HEARTBEAT_SEND,
+            cmd = definition.can_cmds.HEARTBEAT_REQ,
             identifier = v.identifier,
             channel = k
         })
