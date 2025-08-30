@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.16] -2025-08-30
+* 增加 CANBUS 远程访问属性和调用方法的 debug 调测命令
+
 ## [1.70.15] -2025-08-27
 * 优化 CANBUS 心跳检测报文帧结构以及修复命令字错误
 * 修复 组件部分笔误

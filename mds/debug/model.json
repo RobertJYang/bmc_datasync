@@ -5,6 +5,7 @@
             "bmc.kepler.Debug.RemoteAccess.CAN": {
                 "methods": {
                     "SendTestBoardcast": {
+                        "privilege": ["ReadOnly"],
                         "cmdName": "cantest",
                         "req": {
                             "Channel": {
@@ -15,6 +16,7 @@
                         "displayDescription": "Send a testing boardcast over canbus."
                     },
                     "PrintMetrics": {
+                        "privilege": ["ReadOnly"],
                         "cmdName": "canmetrics",
                         "req": {
                             "Channel": {
@@ -25,6 +27,66 @@
                             }
                         },
                         "displayDescription": "Print the metrics of given canbus."
+                    }
+                }
+            },
+            "bmc.kepler.Debug.RemoteAccess": {
+                "methods": {
+                    "GetRemoteProperties": {
+                        "privilege": ["ReadOnly"],
+                        "cmdName": "remotegetprop",
+                        "req": {
+                            "Target": {
+                                "baseType": "String",
+                                "displayDescription": "The identifier of remote BMC, consist of 3 parts: protocol, address and channel. eg: CAN:5/0."
+                            },
+                            "Object": {
+                                "baseType": "String",
+                                "displayDescription": "The name of object which the remote properties belongs."
+                            },
+                            "Interface": {
+                                "baseType": "String",
+                                "displayDescription": "The name of interface which the remote properties belongs."
+                            },
+                            "Properties": {
+                                "baseType": "String[]",
+                                "displayDescription": "The name list of remote properties."
+                            }
+                        },
+                        "displayDescription":"Get properties of the object at remote BMC."
+                    },
+                    "RemoteCall": {
+                        "privilege": ["ReadOnly"],
+                        "cmdName": "remotecall",
+                        "req": {
+                            "Target": {
+                                "baseType": "String",
+                                "displayDescription": "The identifier of remote BMC, consist of 3 parts: protocol, address and channel. eg: CAN:5/0."
+                            },
+                            "Object": {
+                                "baseType": "String",
+                                "displayDescription": "The name of object which the remote method belongs."
+                            },
+                            "Interface": {
+                                "baseType": "String",
+                                "displayDescription": "The name of interface which the remote method belongs."
+                            },
+                            "Method": {
+                                "baseType": "String",
+                                "displayDescription": "The name of remote method."
+                            },
+                            "Signature": {
+                                "baseType": "String",
+                                "description": "The signature of remote method request."
+                            },
+                            "Args": {
+                                "baseType": "String[]",
+                                "optional": true,
+                                "default": "",
+                                "displayDescription": "The arguments of remote method."
+                            }
+                        },
+                        "displayDescription": "Call method of the object at remote BMC."
                     }
                 }
             }

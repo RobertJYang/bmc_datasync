@@ -17,6 +17,7 @@ local class = require 'mc.class_mgnt'
 local privilege = require 'mc.privilege'
 
 local can_intf_types = require 'debug.json_types.CAN'
+local remote_access_intf_types = require 'debug.json_types.RemoteAccess'
 local properties_intf_types = require 'debug.json_types.Properties'
 
 local RemoteAccess = {
@@ -51,7 +52,8 @@ local RemoteAccess = {
                 ['req'] = {
                     {['baseType'] = 'U8', ['description'] = '发送测试广播的CANBUS编号', ['param'] = 'Channel'}
                 },
-                ['rsp'] = {}
+                ['rsp'] = {},
+                ['privilege'] = {'ReadOnly'}
             },
             ['PrintMetrics'] = {
                 ['description'] = '打印CANBUS统计信息',
@@ -69,7 +71,71 @@ local RemoteAccess = {
                         ['description'] = 'CANBUS的统计详细信息集合',
                         ['param'] = 'Details'
                     }
-                }
+                },
+                ['privilege'] = {'ReadOnly'}
+            }
+        },
+        ['bmc.kepler.Debug.RemoteAccess'] = {
+            ['GetRemoteProperties'] = {
+                ['privilege'] = {'ReadOnly'},
+                ['cmdName'] = 'remotegetprop',
+                ['req'] = {
+                    {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The identifier of remote BMC, consist of 3 parts: protocol, address and channel. eg: CAN:5/0.',
+                        ['param'] = 'Target'
+                    }, {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The name of object which the remote properties belongs.',
+                        ['param'] = 'Object'
+                    }, {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The name of interface which the remote properties belongs.',
+                        ['param'] = 'Interface'
+                    },
+                    {
+                        ['baseType'] = 'String[]',
+                        ['displayDescription'] = 'The name list of remote properties.',
+                        ['param'] = 'Properties'
+                    }
+                },
+                ['displayDescription'] = 'Get properties of the object at remote BMC.'
+            },
+            ['RemoteCall'] = {
+                ['privilege'] = {'ReadOnly'},
+                ['cmdName'] = 'remotecall',
+                ['req'] = {
+                    {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The identifier of remote BMC, consist of 3 parts: protocol, address and channel. eg: CAN:5/0.',
+                        ['param'] = 'Target'
+                    }, {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The name of object which the remote method belongs.',
+                        ['param'] = 'Object'
+                    }, {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The name of interface which the remote method belongs.',
+                        ['param'] = 'Interface'
+                    },
+                    {
+                        ['baseType'] = 'String',
+                        ['displayDescription'] = 'The name of remote method.',
+                        ['param'] = 'Method'
+                    },
+                    {
+                        ['baseType'] = 'String',
+                        ['description'] = 'The signature of remote method request.',
+                        ['param'] = 'Signature'
+                    }, {
+                        ['baseType'] = 'String[]',
+                        ['optional'] = true,
+                        ['default'] = '',
+                        ['displayDescription'] = 'The arguments of remote method.',
+                        ['param'] = 'Args'
+                    }
+                },
+                ['displayDescription'] = 'Call method of the object at remote BMC.'
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -104,7 +170,19 @@ local RemoteAccess = {
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Debug/RemoteAccess'),
     ['new_mdb_objects'] = mdb.new_objects_builder({
-        ['bmc.kepler.Debug.RemoteAccess.CAN'] = {['property_defaults'] = {}, ['interface_types'] = can_intf_types},
+        ['bmc.kepler.Debug.RemoteAccess.CAN'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {
+                ['methods'] = {['SendTestBoardcast'] = privilege.ReadOnly, ['PrintMetrics'] = privilege.ReadOnly}
+            },
+            ['interface_types'] = can_intf_types
+        },
+        ['bmc.kepler.Debug.RemoteAccess'] = {
+            ['privileges'] = {
+                ['methods'] = {['GetRemoteProperties'] = privilege.ReadOnly, ['RemoteCall'] = privilege.ReadOnly}
+            },
+            ['interface_types'] = remote_access_intf_types
+        },
         ['bmc.kepler.Object.Properties'] = {
             ['property_defaults'] = {
                 ['ClassName'] = properties_intf_types.ClassName.default[1],
@@ -136,6 +214,24 @@ function M.ImplRemoteAccessCANPrintMetrics(cb)
     class('RemoteAccess')['bmc.kepler.Debug.RemoteAccess.CAN'].PrintMetrics = function(obj, ctx, ...)
         local req = can_intf_types.PrintMetricsReq.new(...):validate(nil, nil, true)
         local rsp = can_intf_types.PrintMetricsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplRemoteAccessRemoteAccessGetRemoteProperties(cb)
+    class('RemoteAccess')['bmc.kepler.Debug.RemoteAccess'].GetRemoteProperties = function(obj, ctx, ...)
+        local req = remote_access_intf_types.GetRemotePropertiesReq.new(...):validate(nil, nil, true)
+        local rsp = remote_access_intf_types.GetRemotePropertiesRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplRemoteAccessRemoteAccessRemoteCall(cb)
+    class('RemoteAccess')['bmc.kepler.Debug.RemoteAccess'].RemoteCall = function(obj, ctx, ...)
+        local req = remote_access_intf_types.RemoteCallReq.new(...):validate(nil, nil, true)
+        local rsp = remote_access_intf_types.RemoteCallRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
