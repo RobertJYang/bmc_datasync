@@ -8,20 +8,13 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
-local class = require 'mc.class'
 local log = require 'mc.logging'
 local bs = require 'mc.bitstring'
-local singleton = require 'mc.singleton'
 local definition = require 'canbus.definition'
 local canbus_collection = require 'canbus.collection'
 
 local sf = string.format
-local debug_handler = class()
-
-function debug_handler:ctor()
-    -- do nothing
-    log:notice('debug handler is generated.')
-end
+local debug_handler = {}
 
 local function check_channel(channel)
     local chan = tonumber(channel)
@@ -33,7 +26,7 @@ local function check_channel(channel)
     return false
 end
 
-function debug_handler:send_test_boardcast(channel)
+function debug_handler.send_boardcast(channel)
     local ok, chan = check_channel(channel)
     if not ok then
         return false
@@ -65,7 +58,7 @@ function debug_handler:send_test_boardcast(channel)
     return true
 end
 
-function debug_handler:print_metrics(channel)
+function debug_handler.print_metrics(channel)
     local chan = channel
     if not channel then
         chan = 0xFF
@@ -97,4 +90,4 @@ function debug_handler:print_metrics(channel)
     return result
 end
 
-return singleton(debug_handler)
+return debug_handler

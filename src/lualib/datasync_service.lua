@@ -33,34 +33,47 @@ local function check_debug_enabled()
     end
 
     -- The initialize will return while the debug library fails to load
-    ok, msg = pcall(require, 'debug.handler')
+    ok, msg = pcall(require, 'debug.collection')
     if not ok then
         log:notice('canbus testing library fails to load, error: %s', msg)
         return false
     end
-    local handler = msg
-    if not handler then
-        log:notice('debug handler is invalid')
+    local collection = msg
+    if not collection then
+        log:notice('debug handler collection is invalid')
         return false
     end
 
-    return true, debug_service, handler
+    return true, debug_service, collection
 end
 
 function datasync_service:init_debug_handler()
-    local ok, debug_base_service, debug_handler = check_debug_enabled()
+    local ok, base_service, collection = check_debug_enabled()
     if not ok then
         return
     end
 
+    local function wrapper(command, ...)
+        local handler = collection.get_handler(command)
+        if handler then
+            return handler(...)
+        end
+    end
+
     -- implement the methods for debug library
-    local debug_service = class(debug_base_service)
+    local debug_service = class(base_service)
     function debug_service:implement_methods()
-        self:ImplRemoteAccessCANSendTestBoardcast(function (obj, ctx, channel)
-            return debug_handler.get_instance():send_test_boardcast(channel)
+        self:ImplRemoteAccessCANSendTestBoardcast(function(obj, ctx, channel)
+            return wrapper(collection.cmds.CHANNEL_BOARDCAST, channel)
         end)
-        self:ImplRemoteAccessCANPrintMetrics(function (obj, ctx, channel)
-            return debug_handler.get_instance():print_metrics(channel)
+        self:ImplRemoteAccessCANPrintMetrics(function(obj, ctx, channel)
+            return wrapper(collection.cmds.CHANNEL_METRICS, channel)
+        end)
+        self:ImplRemoteAccessRemoteAccessGetRemoteProperties(function(obj, ctx, ...)
+            return wrapper(collection.cmds.REMOTE_PROPERTIES, ...)
+        end)
+        self:ImplRemoteAccessRemoteAccessRemoteCall(function(obj, ctx, ...)
+            return rapper(collection.cmds.REMOTE_METHOD, ...)
         end)
     end
 
@@ -114,10 +127,10 @@ function datasync_service:register_procedure_callbacks()
     end
     
 
-    -- register remote call via canbus procedure callbacks
+    -- register remote access via canbus procedure callbacks
     callbacks = require 'canbus.remote_access'
     if not callbacks then
-        log:error('canbus remote call submodule is missing, register failed')
+        log:error('canbus remote access submodule is missing, register failed')
     else
         callbacks.register(self.bus)
     end

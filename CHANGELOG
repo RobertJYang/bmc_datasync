@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.18] -2025-08-30
+* 优化 CANBUS 通道检测和统计调测命令回调注册
+* 增加 CANBUS 远程访问属性和调用方法的回调注册
+
 ## [1.70.17] -2025-08-30
 * 优化 CANBUS 远程访问通信命令字以及修复对应的适配 bug
 
