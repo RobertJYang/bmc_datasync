@@ -16,6 +16,8 @@ local reboot_manage = require 'mc.mdb.micro_component.reboot'
 local debug_manage = require 'mc.mdb.micro_component.debug'
 local base_service = require 'bmc_datasync.service'
 local canbus_collection = require 'canbus.collection'
+local object_mgmt = require 'objects.manager'
+local data_mgmt = require 'data_management'
 
 local datasync_service = class(base_service)
 
@@ -79,7 +81,6 @@ function datasync_service:init_debug_handler()
 
     -- create debug service instance
     local service_instance = debug_service.new(self.bus)
-    service_instance:CreateRemoteAccess()
     service_instance:implement_methods()
 end
 
@@ -97,6 +98,19 @@ function datasync_service:register_object_callbacks()
     object_manage.on_add_object(self.bus, function(class_name, object, position)
         if class_name == 'CANMgmt' then
             canbus_collection.get_instance():register(self.bus, object)
+            if canbus_collection.get_instance().canbus_enabled then
+                -- register procedure callbacks
+                self:register_procedure_callbacks()
+            end
+        elseif class_name == 'PropertySync' then
+            self.obj_mgmt:register_property_sync(object)
+        elseif class_name == 'DataSync' then
+            self.obj_mgmt:register_datasync(object)
+            -- 注册信号接口
+            data_mgmt.get_instance().emit_signal_cb = function(...) 
+                self:DataSyncDataSyncPropertyUpdated(object, ...)
+            end
+            self:init_rpc_method()
         end
     end)
 end
@@ -117,6 +131,12 @@ function datasync_service:register_reboot_callbacks()
     end)
 end
 
+function datasync_service:init_rpc_method()
+    self:ImplDataSyncDataSyncGetProperties(function(_, _, identifier, interface, object_name)
+        return data_mgmt.get_instance():get_sync_property(identifier, interface, object_name)
+    end)
+end
+
 function datasync_service:register_procedure_callbacks()
     -- register heartbeat via canbus procedure callbacks
     local callbacks = require 'canbus.heartbeat'
@@ -126,8 +146,7 @@ function datasync_service:register_procedure_callbacks()
         callbacks.register()
     end
     
-
-    -- register remote access via canbus procedure callbacks
+    -- register remote call via canbus procedure callbacks
     callbacks = require 'canbus.remote_access'
     if not callbacks then
         log:error('canbus remote access submodule is missing, register failed')
@@ -135,6 +154,7 @@ function datasync_service:register_procedure_callbacks()
         callbacks.register(self.bus)
     end
 
+    data_mgmt.get_instance():register()
     log:notice('bmc_datasync register procedure callbacks completed')
 end
 
@@ -155,12 +175,15 @@ function datasync_service:register_debug_callbacks()
         end
 
         -- dump canbus metrics
-        canbus_collection.get_instance().dump_canbus(path)
+        canbus_collection.get_instance():dump_canbus(path)
     end)
 end
 
 function datasync_service:init()
     self.super.init(self)
+
+    -- init object management
+    self.obj_mgmt = object_mgmt.get_instance(self.bus)
 
     -- register discovery object callbacks
     self:register_object_callbacks()
@@ -170,9 +193,6 @@ function datasync_service:init()
 
     -- register component reboot callbacks
     self:register_reboot_callbacks()
-
-    -- register procedure callbacks
-    self:register_procedure_callbacks()
 
     -- initialize application debug handler
     self:init_debug_handler()

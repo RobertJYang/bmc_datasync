@@ -13,7 +13,6 @@
 --   2. Functional interfaces of canbus instance, such as send/recv task, or statistics
 
 local log = require 'mc.logging'
-local bs = require 'mc.bitstring'
 local vos = require 'utils.vos'
 local definition = require 'canbus.definition'
 
@@ -21,11 +20,11 @@ local canbus_instance = {}
 canbus_instance.__index = canbus_instance
 
 -- create canbus specified instance, with driver and other attributes
-function canbus_instance:new(id, channel)
+function canbus_instance.new(id, channel)
     return setmetatable({
         channel = channel,
         identifier = id,
-        magic = string.unpack('I4', vos.get_random_array(4)),
+        magic = string.unpack('I4', vos.get_random_array(4)),  -- 4个字节
         send_count = 0,
         send_failed = 0,
         recv_count = 0,
@@ -39,6 +38,7 @@ function canbus_instance:init(channel)
         local canbus_driver = require 'libsoc_adapter.canbus'
         self.driver = canbus_driver.new(channel)
         self.driver:init()
+        self.driver:set_speeds(155, 155)  -- 当前采用速率155200，单位1000，所以使用155
     end)
     if not ok then
         log:error('canbus instance [%d] init failed, error: %s', channel, msg)
@@ -64,9 +64,13 @@ function canbus_instance:send(msg, trans_id, dest)
     local msg_items = {}
     local start = 1
     while true do
-        local item = msg:sub(start, definition.can_frame_max_size.CANFD)
+        local item = msg:sub(start, definition.can_frame_max_size.CANFD + start - 1)  -- 计算长度后需要减1才是停止截取的下标
         if not item or #item == 0 then
             break
+        end
+        -- 需要补齐64
+        if #item < definition.can_frame_max_size.CANFD then
+            item = item .. string.rep(' ', definition.can_frame_max_size.CANFD - #item)
         end
         table.insert(msg_items, item)
         start = start + definition.can_frame_max_size.CANFD

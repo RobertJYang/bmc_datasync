@@ -1,0 +1,14 @@
+{
+    "defs": {
+        "SyncObjectItem": {
+            "Interface": {
+                "baseType": "String",
+                "description": "目标同步对象的接口"
+            },
+            "Properties": {
+                "baseType": "String[]",
+                "description": "目标同步对象接口下需要同步的属性"
+            }
+        }
+    }
+}

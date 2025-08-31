@@ -27,6 +27,66 @@
             "type": "object",
             "interfaces": {},
             "additionalProperties": false
+        },
+        "DataSync": {
+            "properties": {
+                "CommunicationType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {
+                "bmc.kepler.Managers.DataSync": [],
+                "bmc.kepler.Object.Properties": []
+            },
+            "path": "/bmc/kepler/Managers/${ManagerId}/DataSync",
+            "additionalProperties": false
+        },
+        "PropertySync": {
+            "properties": {
+                "SyncMode": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "SyncInterval": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "TTL": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
+                "SyncObjectName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "SyncObjectItems": {
+                    "items": {
+                        "baseType": "Struct",
+                        "$ref": "types.json#/structs/SyncObjectItem"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
         }
     },
     "id": "bmc",
@@ -34,19 +94,73 @@
     "patternProperties": {
         "^CANMgmt_": {
             "$ref": "#/defs/CANMgmt"
+        },
+        "^DataSync_": {
+            "$ref": "#/defs/DataSync"
+        },
+        "^PropertySync_": {
+            "$ref": "#/defs/PropertySync"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
     "structs": {
-        "DetailItem": {
+        "KeyValueTable": {
             "type": "object",
             "properties": {
-                "Item": {
+                "key": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
                         }
                     ]
+                },
+                "value": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
+        "PropertyDetails": {
+            "type": "object",
+            "properties": {
+                "PropertyName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "PropertyItems": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Dictionary"
+                        },
+                        {
+                            "$ref": "#/defs/KeyValueTable"
+                        }
+                    ],
+                    "$ref": "#/structs/KeyValueTable"
+                }
+            }
+        },
+        "SyncProperties": {
+            "type": "object",
+            "properties": {
+                "Identifier": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "PropertyDetails": {
+                    "items": {
+                        "$ref": "#/structs/PropertyDetails"
+                    },
+                    "type": "array"
                 }
             }
         },
@@ -120,6 +234,56 @@
                     ]
                 },
                 "emitsChangedSignal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
+        "DetailItem": {
+            "type": "object",
+            "properties": {
+                "Item": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
+        "RemoteProperties": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "value": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
+        "MethodArgs": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "value": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
