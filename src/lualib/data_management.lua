@@ -110,7 +110,7 @@ function data_mgmt:recv(can_id, channel, msgs)
     local data = res.Data
 
     -- 匹配property_sync对象
-    local sync_object = object_mgmt.get_instance().property_syc_list[src_name]
+    local sync_object = object_mgmt.get_instance().property_sync_list[src_name]
     if not sync_object then
         log:error('find sync object [%s] failed', src_name)
         return

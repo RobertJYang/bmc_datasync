@@ -176,6 +176,8 @@ function datasync_service:register_debug_callbacks()
 
         -- dump canbus metrics
         canbus_collection.get_instance():dump_canbus(path)
+        -- dump property sync
+        self.obj_mgmt:dump_sync(path)
     end)
 end
 
