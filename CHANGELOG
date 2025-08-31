@@ -1,5 +1,8 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.20] -2025-08-31
+* 增加 属性同步数据收集
+
 ## [1.70.19] -2025-08-31
 * 增加 数据同步DataSync对象处理
 * 增加 属性同步PropertySync对象处理

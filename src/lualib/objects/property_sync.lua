@@ -34,6 +34,8 @@ function module:ctor(mdb_obj)
     self.listen_slot = nil  -- 保留监听信号，避免被自动回收
     self.sync_datas = {}  -- 存放每个同步对象所同步过来的数据
     self.intf_to_prop = {}
+    self.sync_total_count = 0
+    self.sync_failed_count = 0
 end
 
 local function get_prop(bus, service, path, intf, prop)
@@ -114,6 +116,8 @@ function module:sync_period(bus)
             value = get_prop(bus, self.sync_service_name, self.sync_object_path, interface, prop)
             if value then
                 self.sync_datas[interface][prop] = value
+            else
+                self.sync_failed_count = self.sync_failed_count + 1
             end
         end
         self:send_can_item()
@@ -122,6 +126,7 @@ end
 
 -- 封装can信息
 function module:send_can_item(interface, prop, value)
+    self.sync_total_count = self.sync_total_count + 1
     --  同步对象名获取失败时不同步
     if not self.sync_object_name then
         return
