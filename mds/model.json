@@ -19,5 +19,71 @@
                 "description": "CAN设备管理的使能标识，表征当前环境是否要使能CAN。true：使能；false：禁用"
             }
         }
+    },
+    "DataSync": {
+        "path": "/bmc/kepler/Managers/:ManagerId/DataSync",
+        "interfaces": {
+            "bmc.kepler.Managers.DataSync": {
+                "methods": {
+                    "GetProperties": {}
+                }
+            }
+        },
+        "properties": {
+            "CommunicationType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "数据同步的通信类型 0: CAN-FD"
+            }
+        }
+    },
+    "PropertySync":{
+        "properties": {
+            "SyncMode": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "属性同步的模式 0：实时同步 1：周期性同步"
+            },
+            "SyncInterval": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 5,
+                "description": "同步间隔，仅周期性同步时使用，单位：秒，取值范围：5~60"
+            },
+            "TTL": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description": "当前CAN同步的数据老化时限，超过后同步的数据会被清楚，单位：秒，0：表示不限制"
+            },
+            "SyncObjectName": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String",
+                "default": "",
+                "description": "目标同步对象名"
+            },
+            "SyncObjectItems": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/SyncObjectItem"
+                },
+                "description": "目标同步对象信息"
+            }
+        }
     }
 }

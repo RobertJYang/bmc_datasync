@@ -1,0 +1,148 @@
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
+-- openUBMC is licensed under Mulan PSL v2.
+-- You can use this software according to the terms and conditions of the Mulan PSL v2.
+-- You may obtain a copy of Mulan PSL v2 at:
+--         http://license.coscl.org.cn/MulanPSL2
+-- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+-- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+-- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+-- See the Mulan PSL v2 for more details.
+
+local class = require 'mc.class'
+local log = require 'mc.logging'
+local consts = require 'constants'
+local skynet = require 'skynet'
+local json = require 'cjson'
+local protocol = require 'canbus.protocol'
+local definition = require 'canbus.definition'
+local common = require 'common'
+
+local module = class{}
+
+local DBUS_PROPERTIES = 'org.freedesktop.DBus.Properties'
+
+function module:ctor(mdb_obj)
+    self.id = mdb_obj.Id
+    self.mdb_obj = mdb_obj
+    self.sync_mode = mdb_obj.SyncMode
+    self.sync_object_name = nil  -- 延迟获取，可能还未上树无法获取
+    self.sync_service_name = mdb_obj.SyncObjectName:match('"Service":%s*"([^"]+)"')
+    self.sync_object_path = mdb_obj.SyncObjectName:match('"Path":%s*"([^"]+)"')
+    self.sync_interval = mdb_obj.SyncInterval
+    self.sync_interval = (self.sync_interval < 5 or self.sync_interval > 60) and 5 or self.sync_interval -- 间隔范围5~60，超过时使用默认值5即可
+    self.ttl = mdb_obj.TTL
+    self.listen_slot = nil  -- 保留监听信号，避免被自动回收
+    self.sync_datas = {}  -- 存放每个同步对象所同步过来的数据
+    self.intf_to_prop = {}
+end
+
+local function get_prop(bus, service, path, intf, prop)
+    local ok, result = pcall(function()
+        return bus:call(service, path, DBUS_PROPERTIES, 'Get', 'ss', intf, prop):value()
+    end)
+    if not ok then
+        log:info('get prop [%s:%s] failed, %s', intf, prop, result)
+        return nil
+    end
+    return result
+end
+
+local function create_sync_items(intf_to_prop, sync_datas, interface, props)
+    local prop_table = {}
+    for _, prop in pairs(props) do
+        prop_table[prop] = true
+    end
+    intf_to_prop[interface] = prop_table
+    sync_datas[interface] = {}
+end
+
+local function set_sync_object_name(self, bus)
+    skynet.fork_once(function()
+        while not self.sync_object_name do
+            self.sync_object_name = get_prop(bus, self.sync_service_name, self.sync_object_path,
+                'bmc.kepler.Object.Properties', 'ObjectName')
+            skynet.sleep(300)
+        end
+    end)
+end
+
+function module:initialize(bus)
+    set_sync_object_name(self, bus)
+    -- 初始化需要处理的接口属性列表
+    for _, sync_item in pairs(self.mdb_obj.SyncObjectItems) do
+        create_sync_items(self.intf_to_prop, self.sync_datas, table.unpack(sync_item))
+    end
+    -- 开启同步任务
+    if self.sync_mode == consts.SYNC_MODE_REALTIME then
+        self:sync_realtime(bus)
+    else
+        self:sync_period(bus)
+    end
+end
+
+function module:sync_realtime(bus)
+    local match_rule = require('sd_bus.org_freedesktop_dbus').MatchRule
+    local sig = match_rule.signal('PropertiesChanged', DBUS_PROPERTIES):with_path_namespace(self.sync_object_path)
+    -- 开启监听
+    local cur_intf, vals
+    self.listen_slot = bus:match(sig, function(msg)
+        cur_intf, vals = msg:read('sa{sv}as')
+        if not self.intf_to_prop[cur_intf] then
+            return
+        end
+        if not self.sync_datas[cur_intf] then
+            self.sync_datas[cur_intf] = {}
+        end
+        for prop, val in pairs(vals) do
+            if not self.intf_to_prop[cur_intf][prop] then
+                goto continue
+            end
+            self.sync_datas[cur_intf][prop] = val:value()
+            self:send_can_item(cur_intf, prop, self.sync_datas[cur_intf][prop])
+            break
+            ::continue::
+        end
+    end)
+end
+
+function module:sync_period(bus)
+    local interval = self.sync_interval * common.SKYNET_ONE_SECOND
+    local value
+    while true do
+        skynet.sleep(interval)
+        for interface, prop in pairs(self.intf_to_prop) do
+            value = get_prop(bus, self.sync_service_name, self.sync_object_path, interface, prop)
+            if value then
+                self.sync_datas[interface][prop] = value
+            end
+        end
+        self:send_can_item()
+    end
+end
+
+-- 封装can信息
+function module:send_can_item(interface, prop, value)
+    --  同步对象名获取失败时不同步
+    if not self.sync_object_name then
+        return
+    end
+
+    local msg
+    -- 周期性同步直接返回整个数据
+    if self.sync_mode ~= consts.SYNC_MODE_PERIOD then
+        msg = self.sync_datas
+    else
+        msg = {}
+        msg[interface] = {}
+        msg[interface][prop] = value
+        msg[interface].Interface = interface
+    end
+    -- 格式化datas
+    local res = {}
+    res['SrcName'] = self.name
+    res['UpdateName'] = self.sync_object_name
+    res['Data'] = msg
+    protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_SEND, json.encode(res))
+end
+
+return module

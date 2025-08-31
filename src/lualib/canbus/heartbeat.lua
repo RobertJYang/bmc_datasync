@@ -11,7 +11,7 @@
 local skynet = require 'skynet'
 local bs = require 'mc.bitstring'
 local log = require 'mc.logging'
-local vos = 'utils.vos'
+local vos = require 'utils.vos'
 local definition = require 'canbus.definition'
 local canbus_collection = require 'canbus.collection'
 local canbus_dispatcher = require 'canbus.dispatcher'

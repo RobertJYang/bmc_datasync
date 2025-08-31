@@ -13,19 +13,19 @@
 --   2. Functional interfaces of canbus collection, such as batch sending, or statistics
 
 local log = require 'mc.logging'
-local bs = require 'mc.bitstring'
 local class = require 'mc.class'
 local utils = require 'mc.utils'
 local singleton = require 'mc.singleton'
 local file_checker = require 'utils.file'
 local definition = require 'canbus.definition'
+local worker = require 'worker.core'
 local canbus_instance = require 'canbus.instance'
 local canbus_dispatcher = require 'canbus.dispatcher'
 
 local canbus_collection = class()
 
 function canbus_collection:ctor()
-    self.enabled = false
+    self.canbus_enabled = false
     self.collections = {}
     self.trans_id_maps = {}
 end
@@ -62,15 +62,16 @@ function canbus_collection:initialize_canbus(id, channels)
     local available = false
     for _, v in pairs(channels) do
         local instance = canbus_instance.new(id, v)
-        available = available or instance:init(v)
+        instance:init(v)
+        available = true
         self.collections[v] = instance
     end
     if not available then
         log:error('canbus initialize failed, error: all channels are unavailable')
-        self.enabled = false
+        self.canbus_enabled = false
         return
     end
-    self.enabled = true
+    self.canbus_enabled = true
     self.identifier = id
 end
 
@@ -96,7 +97,7 @@ end
 function canbus_collection:register(bus, mgmt_obj)
     if not mgmt_obj.Enabled then
         log:notice('can management is disabled, status [%s]', tostring(mgmt_obj.Enabled))
-        self.enabled = false
+        self.canbus_enabled = false
         return
     end
 
@@ -150,7 +151,7 @@ end
 
 -- send message via specified canbus in collections
 function canbus_collection:send(msg, channel, dest)
-    if not self.enabled then
+    if not self.canbus_enabled then
         log:warn('canbus is disabled and cannot send msg')
         return false
     end

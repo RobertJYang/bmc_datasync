@@ -1,5 +1,11 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.19] -2025-08-31
+* 增加 数据同步DataSync对象处理
+* 增加 属性同步PropertySync对象处理
+* 增加 查询同步属性接口
+* 修复 canbus通信 bug
+
 ## [1.70.18] -2025-08-30
 * 优化 CANBUS 通道检测和统计调测命令回调注册
 * 增加 CANBUS 远程访问属性和调用方法的回调注册
@@ -14,8 +20,6 @@ All notable changes to this project will be documented in this file.
 * 优化 CANBUS 心跳检测报文帧结构以及修复命令字错误
 * 修复 组件部分笔误
 * 增加 组件一键日志收集中收集 CANBUS 统计信息
-
-## [1.70.14] -2025-08-25
 * 修复 CANBUS 心跳检测机制适配 dispatcher 以及部分bugs
 * 增加 CANBUS 消息的收取以及远程调用方法和获取属性特性
 

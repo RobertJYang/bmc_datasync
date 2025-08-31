@@ -33,6 +33,14 @@ definition.can_id_pattern = bs.new([[<<
 definition.can_id_offset = 4
 
 
+definition.property_payload_pattern = bs.new([[<<
+    cmd,
+    identifier,
+    size:2/unit:8,
+    checksum:2/unit:8,
+    datas/string
+>>]])
+
 -- all commands over canbus
 definition.can_cmds = {
     -- debug cmds [0x11, 0x1F], request is odd, response is even

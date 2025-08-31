@@ -10,7 +10,6 @@
 
 local skynet = require 'skynet'
 local log = require 'mc.logging'
-local bs = require 'mc.bitstring'
 local class = require 'mc.class'
 local singleton = require 'mc.singleton'
 local definition = require 'canbus.definition'
@@ -32,14 +31,12 @@ function canbus_dispatcher:validate_message(channel, msg)
         return false
     end
 
-    if can_id.last == 0 then
-        -- current frame is not last, so restore message to maps
-        if not self.message_maps[can_id.trans_id] then
-            self.message_maps[can_id.trans_id] = {[can_id.frame_id] = msg:sub(definition.can_id_offset + 1)}
-        else
-            self.message_maps[can_id.trans_id][can_id.frame_id] = msg:sub(definition.can_id_offset + 1)
-        end
-    else
+    if not self.message_maps[can_id.trans_id] then
+        self.message_maps[can_id.trans_id] = {}
+        self.message_maps[can_id.trans_id][can_id.frame_id] = msg:sub(definition.can_id_offset + 1)
+    end
+
+    if can_id.last == 1 then
         -- record last frame id of a transmission
         self.trans_frames[can_id.trans_id] = {
             last_frame = can_id.frame_id,
@@ -68,7 +65,7 @@ function canbus_dispatcher:dispatch_monitor()
 
                 -- check message is completed or not, which have last frame
                 for i = 1, v.last_frame do
-                    if not self.message_maps[v] or not self.message_maps[v][i] then
+                    if not self.message_maps[k] or not self.message_maps[k][i] then
                         v.timeout_ticks = v.timeout_ticks + 1
                         goto continue
                     end
@@ -156,11 +153,11 @@ function canbus_dispatcher:initialize()
     self:dispatch_monitor()
 
     -- start a task to dispatch message
-    self.dispatch()
+    self:dispatch()
     log:notice('canbus message dispatcher is initialized')
 end
 
-function canbus_collection:register_cmd_handler(cmd, handler)
+function canbus_dispatcher:register_cmd_handler(cmd, handler)
     local found = false
     for _, v in pairs(definition.can_cmds) do
         if cmd == v then

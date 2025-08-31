@@ -12,6 +12,8 @@ local utils = require 'mc.utils'
 local definition = require 'canbus.definition'
 local canbus_collection = require 'canbus.collection'
 local canbus_dispatcher = require 'canbus.dispatcher'
+local log = require 'mc.logging'
+local skynet = require 'skynet'
 
 local remote_access = {}
 
@@ -24,8 +26,9 @@ function remote_access.register(bus)
     end
 
     -- register callbacks to dispatcher
-    canbus_co:register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_REQ, remote_access.prop_recv)
-    canbus_co:register_cmd_handler(definition.can_cmds.REMOTE_CALL_REQ, remote_access.call_recv)
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_RECV,
+        remote_access.prop_recv)
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_CALL_RECV, remote_access.call_recv)
 
     -- initialize the remote call dbus handler
     remote_access.bus = bus
@@ -156,7 +159,7 @@ function remote_access.call_recv(can_id, channel, msgs)
 end
 
 -- remote get properties using synchronized and blocked way
-function remote_access.get_prop(channel, destination, service, path, interface, properties)
+function remote_access.get_prop(channel, destination, service, path, interface, properties, signature)
     -- validate the arguments
     if not channel or not canbus_collection.get_instance().collections[channel] then
         return definition.remote_access_errors.INVALID_CHANNEL

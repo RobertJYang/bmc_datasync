@@ -31,18 +31,23 @@ return function(worker)
 
     local driver = canbus_driver.new(channel)
     local options = {
-        definition.can_frame_max_size.CANFD,
+        definition.can_frame_max_size.CANFD + 4,  -- 读取时需要包含canid的4个字节
         definition.can_frame_timeout.RECV,
         definition.can_frame_type.CANFD
     }
+    local ok, msg
     while worker:is_running() do
         -- NOTE: read 2nd argument is can_id, current is useless for driver and fixed to 0
-        local ok, msg = pcall(driver.read, driver, 0, table.unpack(options))
+        ok, msg = pcall(driver.read, driver, 0, table.unpack(options))
         if not ok then
             log:info('canbus [%s] read from canbus failed, error: %s', channel, msg)
             goto continue
         end
+        if msg == '' then
+            goto continue
+        end
         skynet.send('.bmc_datasync', 'CAN-FD', 'recv', {channel = channel, msg = msg})
         ::continue::
+        worker:sleep(1000)  -- 每1秒（1000单位）让出线程
     end
 end
