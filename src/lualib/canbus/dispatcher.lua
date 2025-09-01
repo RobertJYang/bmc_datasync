@@ -33,8 +33,9 @@ function canbus_dispatcher:validate_message(channel, msg)
 
     if not self.message_maps[can_id.trans_id] then
         self.message_maps[can_id.trans_id] = {}
-        self.message_maps[can_id.trans_id][can_id.frame_id] = msg:sub(definition.can_id_offset + 1)
     end
+
+    self.message_maps[can_id.trans_id][can_id.frame_id] = msg:sub(definition.can_id_offset + 1)
 
     if can_id.last == 1 then
         -- record last frame id of a transmission

@@ -24,7 +24,7 @@ local function send_property(msg)
     local collections = canbus_collection.get_instance().collections
     for k, v in pairs(collections) do
         local payload = definition.property_payload_pattern:pack({
-            cmd = definition.can_cmds.PROPERTY_SYNC_SEND,
+            cmd = definition.can_cmds.PROPERTY_SYNC_REQ,
             identifier = v.identifier,
             size = #msg,
             checksum = common.get_checksum(msg),
@@ -41,7 +41,7 @@ local function send_property(msg)
 end
 
 local can_cmds_to_format = {
-    [definition.can_cmds.PROPERTY_SYNC_SEND] = send_property
+    [definition.can_cmds.PROPERTY_SYNC_REQ] = send_property
 }
 
 function module.send_msg(cmd, ...)

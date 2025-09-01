@@ -30,6 +30,7 @@ return function(worker)
     log:notice('canbus [%s] recv worker is started ...', channel)
 
     local driver = canbus_driver.new(channel)
+    driver:init()
     local options = {
         definition.can_frame_max_size.CANFD + 4,  -- 读取时需要包含canid的4个字节
         definition.can_frame_timeout.RECV,

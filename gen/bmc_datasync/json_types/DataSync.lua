@@ -128,39 +128,39 @@ end
 
 DataSync.GetPropertiesReq = TGetPropertiesReq
 
----@class DataSync.KeyValueTable
+---@class DataSync.PropertyAttribute
 ---@field key string
 ---@field value string
-local TKeyValueTable = {}
-TKeyValueTable.__index = TKeyValueTable
-TKeyValueTable.group = {}
+local TPropertyAttribute = {}
+TPropertyAttribute.__index = TPropertyAttribute
+TPropertyAttribute.group = {}
 
-local function TKeyValueTable_from_obj(obj)
-    return setmetatable(obj, TKeyValueTable)
+local function TPropertyAttribute_from_obj(obj)
+    return setmetatable(obj, TPropertyAttribute)
 end
 
-function TKeyValueTable.new(dict)
-    return TKeyValueTable_from_obj(dict)
+function TPropertyAttribute.new(dict)
+    return TPropertyAttribute_from_obj(dict)
 end
 
----@param obj DataSync.KeyValueTable
-function TKeyValueTable:init_from_obj(obj)
+---@param obj DataSync.PropertyAttribute
+function TPropertyAttribute:init_from_obj(obj)
     self = obj
 end
 
-function TKeyValueTable:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TKeyValueTable.group)
+function TPropertyAttribute:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPropertyAttribute.group)
 end
 
-TKeyValueTable.from_obj = TKeyValueTable_from_obj
+TPropertyAttribute.from_obj = TPropertyAttribute_from_obj
 
-TKeyValueTable.proto_property = {}
+TPropertyAttribute.proto_property = {}
 
-TKeyValueTable.default = {}
+TPropertyAttribute.default = {}
 
-TKeyValueTable.struct = {}
+TPropertyAttribute.struct = {}
 
-function TKeyValueTable:validate(prefix, errs, need_convert)
+function TPropertyAttribute:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     for k, v in pairs(self) do
@@ -171,19 +171,19 @@ function TKeyValueTable:validate(prefix, errs, need_convert)
 
     end
 
-    TKeyValueTable:remove_error_props(errs, self)
+    TPropertyAttribute:remove_error_props(errs, self)
     return self
 end
 
-function TKeyValueTable:unpack(_)
+function TPropertyAttribute:unpack(_)
     return self
 end
 
-DataSync.KeyValueTable = TKeyValueTable
+DataSync.PropertyAttribute = TPropertyAttribute
 
 ---@class DataSync.PropertyDetails
 ---@field PropertyName string
----@field PropertyItems DataSync.KeyValueTable
+---@field PropertyItems DataSync.PropertyAttribute
 local TPropertyDetails = {}
 TPropertyDetails.__index = TPropertyDetails
 TPropertyDetails.group = {}
@@ -209,17 +209,17 @@ TPropertyDetails.from_obj = TPropertyDetails_from_obj
 
 TPropertyDetails.proto_property = {'PropertyName', 'PropertyItems'}
 
-TPropertyDetails.default = {'', DataSync.KeyValueTable.default}
+TPropertyDetails.default = {'', DataSync.PropertyAttribute.default}
 
 TPropertyDetails.struct = {
     {name = 'PropertyName', is_array = false, struct = nil},
-    {name = 'PropertyItems', is_array = false, struct = DataSync.KeyValueTable.struct}
+    {name = 'PropertyItems', is_array = false, struct = DataSync.PropertyAttribute.struct}
 }
 
 function TPropertyDetails:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    DataSync.KeyValueTable.new(self.PropertyItems):validate(prefix, errs, need_convert)
+    DataSync.PropertyAttribute.new(self.PropertyItems):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'PropertyName', self.PropertyName, 'string', false, errs, need_convert)
 

@@ -26,9 +26,9 @@ function remote_access.register(bus)
     end
 
     -- register callbacks to dispatcher
-    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_RECV,
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_GET_PROPERTY_REQ,
         remote_access.prop_recv)
-    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_CALL_RECV, remote_access.call_recv)
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.REMOTE_CALL_REQ, remote_access.call_recv)
 
     -- initialize the remote call dbus handler
     remote_access.bus = bus

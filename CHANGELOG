@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.21] -2025-09-01
+* 优化 一键日志收集功能
+* 修复 数据同步变量名使用错误 bug
+
 ## [1.70.20] -2025-08-31
 * 增加 属性同步数据收集
 
