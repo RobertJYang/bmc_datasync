@@ -15,7 +15,6 @@ local skynet = require 'skynet'
 local json = require 'cjson'
 local protocol = require 'canbus.protocol'
 local definition = require 'canbus.definition'
-local common = require 'common'
 
 local module = class{}
 
@@ -108,17 +107,24 @@ function module:sync_realtime(bus)
 end
 
 function module:sync_period(bus)
-    local interval = self.sync_interval * common.SKYNET_ONE_SECOND
+    local interval = self.sync_interval * consts.SKYNET_ONE_SECOND
     local value
+    local result = true
     while true do
         skynet.sleep(interval)
-        for interface, prop in pairs(self.intf_to_prop) do
-            value = get_prop(bus, self.sync_service_name, self.sync_object_path, interface, prop)
-            if value then
-                self.sync_datas[interface][prop] = value
-            else
-                self.sync_failed_count = self.sync_failed_count + 1
+        for interface, props in pairs(self.intf_to_prop) do
+            for prop, _ in pairs(props) do
+                value = get_prop(bus, self.sync_service_name, self.sync_object_path, interface, prop)
+                if value then
+                    self.sync_datas[interface][prop] = value
+                else
+                    result = false
+                end
             end
+        end
+        if not result then
+            self.sync_failed_count = self.sync_failed_count + 1
+            result = true
         end
         self:send_can_item()
     end
@@ -134,20 +140,19 @@ function module:send_can_item(interface, prop, value)
 
     local msg
     -- 周期性同步直接返回整个数据
-    if self.sync_mode ~= consts.SYNC_MODE_PERIOD then
+    if self.sync_mode == consts.SYNC_MODE_PERIOD then
         msg = self.sync_datas
     else
         msg = {}
         msg[interface] = {}
         msg[interface][prop] = value
-        msg[interface].Interface = interface
     end
     -- 格式化datas
     local res = {}
     res['SrcName'] = self.name
     res['UpdateName'] = self.sync_object_name
     res['Data'] = msg
-    protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_SEND, json.encode(res))
+    protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(res))
 end
 
 return module

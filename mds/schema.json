@@ -104,13 +104,25 @@
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
     "structs": {
-        "KeyValueTable": {
+        "PropertyAttribute": {
             "type": "object",
             "properties": {
                 "key": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "enumList": [
+                                {
+                                    "name": "PropertyValue",
+                                    "description": "\u5c5e\u6027\u503c\uff0c\u5bf9\u4e8e\u6570\u7ec4\u548c\u7ed3\u6784\u4f53\u7c7b\u578b\u7b49\u5219\u683c\u5f0f\u5316\u6210json\u5b57\u7b26\u4e32"
+                                },
+                                {
+                                    "name": "Expired",
+                                    "description": "\u8868\u793a\u5c5e\u6027\u503c\u662f\u5426\u8001\u5316 true\uff1a\u5df2\u8001\u5316 false\uff1a\u672a\u8001\u5316"
+                                }
+                            ]
                         }
                     ]
                 },
@@ -139,10 +151,10 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/KeyValueTable"
+                            "$ref": "#/defs/PropertyAttribute"
                         }
                     ],
-                    "$ref": "#/structs/KeyValueTable"
+                    "$ref": "#/structs/PropertyAttribute"
                 }
             }
         },

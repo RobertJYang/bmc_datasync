@@ -23,6 +23,8 @@ local consts = require 'constants'
 local skynet = require 'skynet'
 local vos = require 'utils.vos'
 local json = require 'cjson'
+local utils = require 'mc.utils'
+local file_checker = require 'utils.file'
 
 local data_mgmt = class()
 
@@ -64,7 +66,7 @@ local function start_check_ttl_task(collections, ttl_check_list)
 end
 
 function data_mgmt:register()
-    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.PROPERTY_SYNC_SEND, function(...)
+    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.PROPERTY_SYNC_REQ, function(...)
         self:recv(...)
     end)
     start_check_ttl_task(self.collections, self.ttl_check_list)
@@ -99,7 +101,7 @@ function data_mgmt:recv(can_id, channel, msgs)
     end
     local payload = definition.property_payload_pattern:unpack(table.concat(msgs))
     -- 先格式化数据
-    local ok, res = pcall(json.decode, msgs)
+    local ok, res = pcall(json.decode, payload.datas)
     if not ok then
         log:error('format sync property failed, %s', payload.datas)
         return
@@ -151,9 +153,10 @@ local function format_sync_properties(collection, interface, res, src_id)
     end
 end
 
-function data_mgmt:get_sync_property(identifier, interface, object_name)
+function data_mgmt:get_sync_property(identifier, object_name, interface)
     local res = {}
     if not self.collections[object_name] then
+        log:error('sync property [%s][%s][%s] not exist', identifier, object_name, interface)
         return res
     end
 
@@ -163,6 +166,106 @@ function data_mgmt:get_sync_property(identifier, interface, object_name)
         end
     end
     return res
+end
+
+local function format_dump_properties(collection, content, src_id, object_name, format)
+    local items = {}
+
+    for interface, props in pairs(collection) do
+        for prop, item in pairs(props) do
+            table.insert(items, string.format(format[1], object_name))
+            table.insert(items, string.format(format[2], src_id))
+            table.insert(items, string.format(format[3], interface))
+            table.insert(items, string.format(format[4], prop))
+            table.insert(items, string.format(format[5], type(item.value) == 'table' and
+                json.encode(item.value) or tostring(item.value)))
+            table.insert(items, string.format(format[6], tostring(item.expired)))
+        end
+        table.insert(content, table.concat(items, '|'))
+        items = {}
+    end
+end
+
+function data_mgmt:dump_sync_datas(content)
+    table.insert(content, 'SyncDatas:\n')
+
+    local items = {}
+    local format = {'%-25s', '%-10s', '%-30s', '%-10s', '%-10s', '%-10s'}
+    local title = {'SyncObjectName', 'CanId', 'Interface', 'Property', 'Value', 'Expired'}
+    for i =  1, #format do
+        table.insert(items, string.format(format[i], title[i]))
+    end
+    table.insert(content, table.concat(items, '|'))
+
+    for object_name, src_collections in pairs(self.collections) do  
+        for src_id, collection in pairs(src_collections) do
+            format_dump_properties(collection, content, src_id, object_name, format)
+        end
+    end
+end
+
+-- 格式化列表的key为字符串
+local function format_props(props)
+    local res = {}
+    for prop, _ in pairs(props) do
+        table.insert(res, prop)
+    end
+    return table.concat(res, ',')
+end
+
+function data_mgmt:dump(path)
+    -- dump content into file
+    local fd = file_checker.open_s(path .. '/data_sync_info.txt', 'w')
+    if not fd then
+        log:error('dump property sync info failed, because file open failed')
+        return
+    end
+
+    local content = {}
+    table.insert(content, 'SyncObjectInfo:')
+    local items, format, title
+    for name, obj in pairs(object_mgmt.get_instance().property_sync_list) do
+        -- makeup the title
+        items = {}
+        format = {'%-25s', '%-25s', '%-10s', '%-10s', '%-10s'}
+        title = {'SyncObjectName', 'PropertySyncName', 'SyncMode', 'SyncTotalCount', 'SyncFailedCount'}
+        for i =  1, #format do
+            table.insert(items, string.format(format[i], title[i]))
+        end
+        table.insert(content, table.concat(items, '|'))
+
+        -- makeup the content
+        items = {}
+        table.insert(items, string.format(format[1], name))
+        table.insert(items, string.format(format[2], obj.sync_object_name or 'null'))
+        table.insert(items, string.format(format[3], obj.sync_mode))
+        table.insert(items, string.format(format[4], obj.sync_total_count))
+        table.insert(items, string.format(format[5], obj.sync_failed_count))
+        table.insert(content, table.concat(items, '|'))
+
+        -- makeup the title
+        items = {}
+        format = {'%-10s', '%-40s'}
+        title = {'SyncInterface', 'SyncProperty'}
+        for i =  1, #format do
+            table.insert(items, string.format(format[i], title[i]))
+        end
+        table.insert(content, table.concat(items, '|'))
+
+        -- makeup the content
+        for interface, props in pairs(obj.intf_to_prop) do
+            items = {}
+            table.insert(items, string.format(format[1], interface))
+            table.insert(items, string.format(format[2], format_props(props)))
+            table.insert(content, table.concat(items, '|'))
+        end
+        table.insert(content, '')
+    end
+
+    self:dump_sync_datas(content)
+
+    utils.safe_close_file(fd, fd.write, fd, table.concat(content, '\n'))
+    utils.chmod(path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
 end
 
 return singleton(data_mgmt)

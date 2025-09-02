@@ -132,8 +132,8 @@ function datasync_service:register_reboot_callbacks()
 end
 
 function datasync_service:init_rpc_method()
-    self:ImplDataSyncDataSyncGetProperties(function(_, _, identifier, interface, object_name)
-        return data_mgmt.get_instance():get_sync_property(identifier, interface, object_name)
+    self:ImplDataSyncDataSyncGetProperties(function(_, _, identifier, object_name, interface)
+        return data_mgmt.get_instance():get_sync_property(identifier, object_name, interface)
     end)
 end
 
@@ -177,7 +177,7 @@ function datasync_service:register_debug_callbacks()
         -- dump canbus metrics
         canbus_collection.get_instance():dump_canbus(path)
         -- dump property sync
-        self.obj_mgmt:dump_sync(path)
+        data_mgmt.get_instance():dump(path)
     end)
 end
 
