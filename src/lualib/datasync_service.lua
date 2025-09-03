@@ -50,7 +50,7 @@ local function check_debug_enabled()
 end
 
 function datasync_service:init_debug_handler()
-    local ok, base_service, collection = check_debug_enabled()
+    local ok, service, collection = check_debug_enabled()
     if not ok then
         return
     end
@@ -63,7 +63,7 @@ function datasync_service:init_debug_handler()
     end
 
     -- implement the methods for debug library
-    local debug_service = class(base_service)
+    local debug_service = class(service)
     function debug_service:implement_methods()
         self:ImplRemoteAccessCANSendTestBoardcast(function(obj, ctx, channel)
             return wrapper(collection.cmds.CHANNEL_BOARDCAST, channel)
@@ -72,10 +72,10 @@ function datasync_service:init_debug_handler()
             return wrapper(collection.cmds.CHANNEL_METRICS, channel)
         end)
         self:ImplRemoteAccessRemoteAccessGetRemoteProperties(function(obj, ctx, ...)
-            return wrapper(collection.cmds.REMOTE_PROPERTIES, ...)
+            return wrapper(collection.cmds.REMOTE_PROPERTIES, self.bus, ...)
         end)
         self:ImplRemoteAccessRemoteAccessRemoteCall(function(obj, ctx, ...)
-            return rapper(collection.cmds.REMOTE_METHOD, ...)
+            return wrapper(collection.cmds.REMOTE_METHOD, self.bus, ...)
         end)
     end
 
@@ -145,7 +145,7 @@ function datasync_service:register_procedure_callbacks()
     else
         callbacks.register()
     end
-    
+
     -- register remote call via canbus procedure callbacks
     callbacks = require 'canbus.remote_access'
     if not callbacks then

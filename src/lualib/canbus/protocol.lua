@@ -23,7 +23,7 @@ local function send_property(msg)
     -- 在每个通道发送
     local collections = canbus_collection.get_instance().collections
     for k, v in pairs(collections) do
-        local payload = definition.property_payload_pattern:pack({
+        local payload = definition.sync_property_payload_pattern:pack({
             cmd = definition.can_cmds.PROPERTY_SYNC_REQ,
             identifier = v.identifier,
             size = #msg,
@@ -31,7 +31,7 @@ local function send_property(msg)
             datas = msg
         })
         if not payload then
-            log:warn('canbus [%s] property payload generate failed.', k)
+            log:warn('canbus [%s] sync property payload generate failed.', k)
             goto continue
         end
 
