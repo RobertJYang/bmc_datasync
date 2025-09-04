@@ -9,8 +9,6 @@
 -- See the Mulan PSL v2 for more details.
 
 local log = require 'mc.logging'
-local definition = require 'canbus.definition'
-local canbus_collection = require 'canbus.collection'
 local handler_channel = require 'debug.can_channel'
 local remote_access = require 'debug.remote_access'
 
@@ -31,9 +29,9 @@ local handler_maps = {
 }
 
 function handler_collection.get_handler(command)
-    if not handler_collection.cmds[command] or not handler_maps[command] then
+    if not handler_maps[command] then
         log:error('invalid debug command [%s]', command)
-        return
+        return {}
     end
     return handler_maps[command]
 end

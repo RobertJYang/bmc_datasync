@@ -33,11 +33,16 @@ definition.can_id_pattern = bs.new([[<<
 definition.can_id_offset = 4
 
 
-definition.property_payload_pattern = bs.new([[<<
+definition.sync_property_payload_pattern = bs.new([[<<
     cmd,
     identifier,
     size:2/unit:8,
     checksum:2/unit:8,
+    datas/string
+>>]])
+
+definition.get_property_payload_pattern = bs.new([[<<
+    cmd,
     datas/string
 >>]])
 

@@ -99,7 +99,7 @@ function data_mgmt:recv(can_id, channel, msgs)
     if src_id == canbus_collection:get_instance().identifier then
         return
     end
-    local payload = definition.property_payload_pattern:unpack(table.concat(msgs))
+    local payload = definition.sync_property_payload_pattern:unpack(table.concat(msgs))
     -- 先格式化数据
     local ok, res = pcall(json.decode, payload.datas)
     if not ok then
