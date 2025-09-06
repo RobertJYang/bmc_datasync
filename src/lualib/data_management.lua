@@ -180,9 +180,9 @@ local function format_dump_properties(collection, content, src_id, object_name, 
             table.insert(items, string.format(format[5], type(item.value) == 'table' and
                 json.encode(item.value) or tostring(item.value)))
             table.insert(items, string.format(format[6], tostring(item.expired)))
+            table.insert(content, table.concat(items, '|'))
+            items = {}
         end
-        table.insert(content, table.concat(items, '|'))
-        items = {}
     end
 end
 

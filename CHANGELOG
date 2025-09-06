@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
 
+## [1.70.23] -2025-09-05
+* 优化 一键收集日志格式
+* 修复 远程接口参数类型错误等bug
+
 ## [1.70.22] -2025-09-03
 * 增加 远程调用调测接口
 

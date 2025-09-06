@@ -97,7 +97,7 @@ function remote_access.get_prop_recv(can_id, channel, msgs)
     canbus_collection.get_instance():send(table.concat({
         string.char(definition.can_cmds.REMOTE_GET_PROPERTY_RSP), -- 1st byte of 1st frame is cmd
         table.concat(properties, ',')
-    }, ''), channel, can_id.src_id)
+    }, ''), tonumber(channel), can_id.src_id)
 end
 
 function remote_access.get_prop_return_recv(can_id, channel, msgs)
@@ -147,6 +147,10 @@ local function format_method_args(sigs, arguments, args)
 end
 
 function remote_access.call_recv(can_id, channel, msgs)
+    -- 判断本机是否是目标地址
+    if can_id.dest_id ~= canbus_collection.get_instance().identifier then
+        return
+    end
     -- message will be split by semicolon (;)
     local items = utils.split(table.concat(msgs):sub(3):match('^%s*(.-)%s*$'), ';')  -- 第3个字节开始才是数据
     local args, head, tail = {}, nil, nil
@@ -172,7 +176,6 @@ function remote_access.call_recv(can_id, channel, msgs)
         args[definition.remote_access_keys.INTERFACE],
         args[definition.remote_access_keys.METHOD],
         args[definition.remote_access_keys.SIGNATURE],
-        args[definition.remote_access_keys.ARGUMENTS],
         ctx.get_context_or_default()
     }
 
@@ -199,7 +202,7 @@ function remote_access.call_recv(can_id, channel, msgs)
     canbus_collection.get_instance():send(table.concat({
         string.char(definition.can_cmds.REMOTE_CALL_RSP), -- 1st byte of 1st frame is cmd
         return_msg
-    }, ''), channel, can_id.src_id)
+    }, ''), tonumber(channel), can_id.src_id)
 end
 
 function remote_access.call_retrun_recv(can_id, channel, msgs)
@@ -250,6 +253,7 @@ function remote_access.get_prop(channel, destination, service, path, interface, 
         skynet.sleep(definition.remote_access_threshold.STEP // 10) -- step change to skynet sleep ticks
     end
     log:error('remote get properties is timeout [threshold: %sms]', definition.remote_access_threshold.GET_PROPERTY)
+    remote_access.is_busy = false
     return definition.remote_access_errors.TIMEOUT
 end
 
@@ -278,7 +282,7 @@ function remote_access.call(channel, destination, service, path, interface, meth
         definition.remote_access_keys.INTERFACE .. interface,
         definition.remote_access_keys.METHOD .. method,
         definition.remote_access_keys.SIGNATURE .. signature,
-        definition.remote_access_keys.SIGNATURE .. json.encode(args)
+        definition.remote_access_keys.ARGUMENTS .. json.encode(args)
     }, ';'), channel, destination)
 
     -- wait response with timeout
@@ -293,6 +297,7 @@ function remote_access.call(channel, destination, service, path, interface, meth
         skynet.sleep(definition.remote_access_threshold.STEP // 10) -- step change to skynet sleep ticks
     end
     log:error('remote call is timeout [threshold: %sms]', definition.remote_access_threshold.CALL)
+    remote_access.is_busy = false
     return definition.remote_access_errors.TIMEOUT
 end
 
