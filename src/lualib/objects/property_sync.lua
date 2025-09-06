@@ -15,6 +15,7 @@ local skynet = require 'skynet'
 local json = require 'cjson'
 local protocol = require 'canbus.protocol'
 local definition = require 'canbus.definition'
+local canbus_collection = require 'canbus.collection'
 
 local module = class{}
 
@@ -73,11 +74,16 @@ function module:initialize(bus)
     for _, sync_item in pairs(self.mdb_obj.SyncObjectItems) do
         create_sync_items(self.intf_to_prop, self.sync_datas, table.unpack(sync_item))
     end
+    if not canbus_collection.get_instance().canbus_enabled then
+        return
+    end
     -- 开启同步任务
     if self.sync_mode == consts.SYNC_MODE_REALTIME then
         self:sync_realtime(bus)
     else
-        self:sync_period(bus)
+        skynet.fork_once(function ()
+            self:sync_period(bus)
+        end)
     end
 end
 
