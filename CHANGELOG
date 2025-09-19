@@ -1,4 +1,6 @@
 All notable changes to this project will be documented in this file.
+## [1.70.24] -2025-09-19
+* bmc_datasync适配conan2
 
 ## [1.70.23] -2025-09-05
 * 优化 一键收集日志格式
