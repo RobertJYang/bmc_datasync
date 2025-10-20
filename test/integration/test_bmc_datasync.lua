@@ -25,7 +25,7 @@ local function prepare_test_data()
     local test_data_dir = skynet.getenv('TEST_DATA_DIR')
     os.execute('mkdir -p ' .. test_data_dir)
 
-    local dir_list = {'apps/bmc_datasync/mds', 'sr', 'usr/lib64', 'data'}
+    local dir_list = {'apps/bmc_datasync/mds', 'sr', 'usr/lib64', 'data', 'apps/hwdiscovery/mds', 'apps/frudata/mds'}
     for _, path in pairs(dir_list) do
         os.execute('mkdir -p ' .. test_data_dir .. path)
     end
@@ -33,6 +33,14 @@ local function prepare_test_data()
     utils.copy_file('mds/schema.json', test_data_dir .. 'apps/bmc_datasync/mds/schema.json')
     utils.copy_file('mds/service.json', test_data_dir .. 'apps/bmc_datasync/mds/service.json')
     utils.copy_file('temp/usr/lib64/mock/libsoc_adapter_it.so', test_data_dir .. 'usr/lib64/libsoc_adapter.so')
+
+    -- 拷贝依赖文件
+    utils.copy_file('temp/opt/bmc/apps/hwdiscovery/mds/schema.json', test_data_dir .. '/apps/hwdiscovery/mds/schema.json')
+    utils.copy_file('temp/opt/bmc/apps/frudata/mds/schema.json', test_data_dir .. '/apps/frudata/mds/schema.json')
+    utils.copy_file('mds/schema.json', test_data_dir .. '/apps/bmc_datasync/mds/schema.json')
+    utils.copy_file('test/integration/test_data/root.sr', test_data_dir .. '/sr/root.sr')
+    utils.copy_file('test/integration/test_data/platform.sr', test_data_dir .. '/sr/platform.sr')
+
 end
 
 local function clear_test_data(exit_test)
@@ -82,26 +90,13 @@ local function wait_test_resource_is_ready(bus)
     end
 end
 
-local function test_application_resource(bus)
-    -- NOTE: 当前 libsoc 版本还未交付，因此当前测试用例无法执行，目前仅用于输出用测
-    local path = '/bmc/kepler/Debug/RemoteAccess'
-    local interface = 'bmc.kepler.Debug.RemoteAccess.CAN'
-    local ok, obj = pcall(mdb.get_object, bus, path, interface)
-    assert(ok)
-    assert(obj)
-    assert(obj.SendTestBoardcast)
-    assert(obj.PrintMetrics)
-end
-
 local function test_entry()
     -- setup dbus instance and wait main application to run stably
     local bus = sd_bus.open_user(true)
     wait_test_resource_is_ready(bus)
     log:info('================ test start ================')
-
-    -- CASE 01: test the resource is ready
-    test_application_resource(bus)
-
+    skynet.sleep(1000)  -- 等待1000用于对象注册和数据同步
+    require 'test_entry'.test_entry(bus)
     log:info('================ test complete ================')
 end
 
@@ -109,7 +104,10 @@ skynet.start(function()
     clear_test_data(false)
     prepare_test_data()
     test_common.dbus_launch()
+    skynet.uniqueservice('maca/service/main')
     skynet.uniqueservice('persistence/service/main')
+    skynet.uniqueservice('hwdiscovery/service/main')
+    skynet.uniqueservice('frudata/service/main')
     skynet.uniqueservice('main')
     skynet.fork(function()
         local ok, err = pcall(test_entry)

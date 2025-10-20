@@ -12,12 +12,9 @@ local log = require 'mc.logging'
 local utils = require 'mc.utils'
 local custom_messages = require 'messages.custom'
 local base_messages = require 'messages.base'
-local cls_mgnt = require 'mc.class_mgnt'
 local remote = require 'canbus.remote_access'
 local mdb_service = require 'mc.mdb.mdb_service'
-local bs = require 'mc.bitstring'
 local definition = require 'canbus.definition'
-local canbus_collection = require 'canbus.collection'
 
 local debug_handler = {}
 

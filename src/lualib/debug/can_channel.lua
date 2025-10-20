@@ -13,7 +13,6 @@ local bs = require 'mc.bitstring'
 local definition = require 'canbus.definition'
 local canbus_collection = require 'canbus.collection'
 
-local sf = string.format
 local debug_handler = {}
 
 local function check_channel(channel)

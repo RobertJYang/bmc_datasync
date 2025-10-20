@@ -36,7 +36,31 @@
                 ],
                 "baseType": "U8",
                 "default": 0,
-                "description": "数据同步的通信类型 0: CAN-FD"
+                "description": "数据同步的通信类型 0: CAN-FD 1: TCP"
+            },
+            "Enabled": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Boolean",
+                "default": false,
+                "description": "当前TCP同步功能更的使能状态。true：使能；false：禁用"
+            },
+            "DataSyncRole": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "数据同步角色，仅用于TCP通信 0：接收者，仅接受其他节点的数据 1：发送者，允许向其他节点同步，同时接受其他节点的数据"
+            },
+            "Identifier": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 255,
+                "description": "BMC节点标识，用于标识在TCP协议传输时的消息来源和目的标识，需要保持唯一"
             }
         }
     },
@@ -63,7 +87,7 @@
                     "CSR"
                 ],
                 "baseType": "U32",
-                "description": "当前CAN同步的数据老化时限，超过后同步的数据会被清楚，单位：秒，0：表示不限制"
+                "description": "当前同步的数据老化时限，超过后同步的数据会被清楚，单位：秒，0：表示不限制"
             },
             "SyncObjectName": {
                 "usage": [
@@ -83,6 +107,46 @@
                     "$ref": "types.json#/defs/SyncObjectItem"
                 },
                 "description": "目标同步对象信息"
+            }
+        }
+    },
+    "ServiceSyncConfig": {
+        "properties": {
+            "Address": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String",
+                "default": "",
+                "description": "BMC节点之间通信的地址"
+            },
+            "Port":{
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U16",
+                "default": 51000,
+                "description": "BMC节点之间通信的端口"
+            }
+        }
+    },
+    "DestinationSyncConfig": {
+        "properties": {
+            "Address": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String",
+                "default": "",
+                "description": "BMC节点之间通信的地址"
+            },
+            "Port":{
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U16",
+                "default": 51000,
+                "description": "BMC节点之间通信的端口"
             }
         }
     }

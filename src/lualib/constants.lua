@@ -18,4 +18,7 @@ const.SYNC_MODE_PERIOD = 1  -- 1：周期性同步
 const.COMMUNICATION_TYPE_CAN = 0  -- 0：CAN通道通信
 const.COMMUNICATION_TYPE_TCP = 1  -- 1：TCP通信
 
+const.DATASYNC_ROLE_RECEIVER = 0  -- 0表示当前节点是接收者
+const.DATASYNC_ROLE_SENDER = 1  -- 1表示当前节点是发送者
+
 return const
