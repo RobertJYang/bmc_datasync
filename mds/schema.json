@@ -36,6 +36,27 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "Enabled": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "DataSyncRole": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "Identifier": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
                 }
             },
             "type": "object",
@@ -87,6 +108,48 @@
             "type": "object",
             "interfaces": {},
             "additionalProperties": false
+        },
+        "ServiceSyncConfig": {
+            "properties": {
+                "Address": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Port": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U16"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
+        "DestinationSyncConfig": {
+            "properties": {
+                "Address": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Port": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U16"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
         }
     },
     "id": "bmc",
@@ -100,6 +163,12 @@
         },
         "^PropertySync_": {
             "$ref": "#/defs/PropertySync"
+        },
+        "^ServiceSyncConfig_": {
+            "$ref": "#/defs/ServiceSyncConfig"
+        },
+        "^DestinationSyncConfig_": {
+            "$ref": "#/defs/DestinationSyncConfig"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
@@ -216,39 +285,6 @@
                         },
                         {
                             "readOnly": true
-                        }
-                    ]
-                }
-            }
-        },
-        "Options": {
-            "type": "object",
-            "properties": {
-                "volatile": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "deprecated": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "explicit": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "emitsChangedSignal": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
                         }
                     ]
                 }

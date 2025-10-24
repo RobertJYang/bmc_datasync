@@ -15,7 +15,7 @@ local skynet = require 'skynet'
 local json = require 'cjson'
 local protocol = require 'canbus.protocol'
 local definition = require 'canbus.definition'
-local canbus_collection = require 'canbus.collection'
+local sender_instance = require 'tcp.sender'
 
 local module = class{}
 
@@ -36,6 +36,7 @@ function module:ctor(mdb_obj)
     self.intf_to_prop = {}
     self.sync_total_count = 0
     self.sync_failed_count = 0
+    self.send_msg_func = nil
 end
 
 local function get_prop(bus, service, path, intf, prop)
@@ -68,14 +69,20 @@ local function set_sync_object_name(self, bus)
     end)
 end
 
-function module:initialize(bus)
+function module:initialize(bus, communication_type)
+    if communication_type == consts.COMMUNICATION_TYPE_CAN then
+        self.send_msg_func = function (msg)
+            protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(msg))
+        end
+    else
+        self.send_msg_func = function (msg)
+            sender_instance.get_instance():send_sync_property(msg)
+        end
+    end
     set_sync_object_name(self, bus)
     -- 初始化需要处理的接口属性列表
     for _, sync_item in pairs(self.mdb_obj.SyncObjectItems) do
         create_sync_items(self.intf_to_prop, self.sync_datas, table.unpack(sync_item))
-    end
-    if not canbus_collection.get_instance().canbus_enabled then
-        return
     end
     -- 开启同步任务
     if self.sync_mode == consts.SYNC_MODE_REALTIME then
@@ -85,6 +92,7 @@ function module:initialize(bus)
             self:sync_period(bus)
         end)
     end
+    log:notice('[%s] start sync, sync mode [%s]', self.name, self.sync_mode)
 end
 
 function module:sync_realtime(bus)
@@ -92,6 +100,21 @@ function module:sync_realtime(bus)
     local sig = match_rule.signal('PropertiesChanged', DBUS_PROPERTIES):with_path_namespace(self.sync_object_path)
     -- 开启监听
     local cur_intf, vals
+    -- 用于统计同步的频率，格式为{Interface = { Prop = Time }} 同步间隔
+    local sync_count = {}
+    skynet.fork_once(function ()
+        while true do
+            skynet.sleep(6000)  -- 每1min统计一次各个属性的同步频率（6000）
+            local prop, count
+            for intf, prop_count in pairs(sync_count) do
+                prop, count = next(prop_count)
+                if count > 60 then    -- 认为属性最多每秒检测一次，所以1min最多变更60次，超过认为变更频率过快
+                    log:warn('[%s][%s] abnormal property change frequency', intf, prop)
+                    prop_count[prop] = 0
+                end
+            end
+        end
+    end)
     self.listen_slot = bus:match(sig, function(msg)
         cur_intf, vals = msg:read('sa{sv}as')
         if not self.intf_to_prop[cur_intf] then
@@ -104,8 +127,13 @@ function module:sync_realtime(bus)
             if not self.intf_to_prop[cur_intf][prop] then
                 goto continue
             end
+            if not sync_count[cur_intf] then
+                sync_count[cur_intf] = {[prop] = 1}
+            else
+                sync_count[cur_intf][prop] = sync_count[cur_intf][prop] + 1
+            end
             self.sync_datas[cur_intf][prop] = val:value()
-            self:send_can_item(cur_intf, prop, self.sync_datas[cur_intf][prop])
+            self:send_sync_item(cur_intf, prop, self.sync_datas[cur_intf][prop])
             break
             ::continue::
         end
@@ -132,12 +160,12 @@ function module:sync_period(bus)
             self.sync_failed_count = self.sync_failed_count + 1
             result = true
         end
-        self:send_can_item()
+        self:send_sync_item()
     end
 end
 
 -- 封装can信息
-function module:send_can_item(interface, prop, value)
+function module:send_sync_item(interface, prop, value)
     self.sync_total_count = self.sync_total_count + 1
     --  同步对象名获取失败时不同步
     if not self.sync_object_name then
@@ -158,7 +186,8 @@ function module:send_can_item(interface, prop, value)
     res['SrcName'] = self.name
     res['UpdateName'] = self.sync_object_name
     res['Data'] = msg
-    protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(res))
+
+    self.send_msg_func(res)
 end
 
 return module

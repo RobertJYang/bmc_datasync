@@ -14,8 +14,9 @@ local consts = require 'constants'
 local singleton = require 'mc.singleton'
 local property_sync_instance = require 'objects.property_sync'
 local data_sync_instance = require 'objects.data_sync'
-local utils = require 'mc.utils'
-local file_checker = require 'utils.file'
+local sender_instance = require 'tcp.sender'
+local receiver_instance = require 'tcp.receiver'
+local signal = require 'mc.signal'
 
 local mgmt = class{}
 
@@ -23,9 +24,8 @@ function mgmt:ctor(bus)
     self.bus = bus
     self.property_sync_list = {}
     self.data_sync_object = nil
+    self.tcp_enbaled_sig = signal.new()
 end
-
-local cache_property_sync_list = {}
 
 local function check_property_sync_valid(obj, name)
     local value = obj.SyncMode
@@ -59,7 +59,7 @@ local function check_property_sync_valid(obj, name)
     return true
 end
 
-function mgmt:register_property_sync(mdb_obj)
+function mgmt:register_property_sync(mdb_obj, communication_type)
     local name = mdb_obj.name
     local ok, err_msg = check_property_sync_valid(mdb_obj)
     if not ok then
@@ -69,25 +69,34 @@ function mgmt:register_property_sync(mdb_obj)
     local object = property_sync_instance.new(mdb_obj)
     object.name = name
     self.property_sync_list[object.name] = object
-    if self.data_sync_object then
-        object:initialize(self.bus)
-    else
-        table.insert(cache_property_sync_list, object)
-    end
+    object:initialize(self.bus, communication_type)
 end
 
 function mgmt:register_datasync(mdb_obj)
-    local value = mdb_obj.CommunicationType
+    -- 如果配置错误，不开启同步
+    local type = mdb_obj.CommunicationType
+    if type ~= consts.COMMUNICATION_TYPE_CAN and type ~= consts.COMMUNICATION_TYPE_TCP then
+        log:error('init data sync [%s] failed, invalid CommunicationType: [%s]', mdb_obj.name, type)
+        return false
+    end
+    local role = mdb_obj.DataSyncRole
     -- 如果通信类型配置错误，不开启同步
-    if value ~= consts.COMMUNICATION_TYPE_CAN and value ~= consts.COMMUNICATION_TYPE_TCP then
-        log:error('init data sync [%s] failed, invalid CommunicationType: [%s]', mdb_obj.name, value)
-        return
+    if role ~= consts.DATASYNC_ROLE_RECEIVER and role ~= consts.DATASYNC_ROLE_SENDER then
+        log:error('init data sync [%s] failed, invalid DataSyncRole: [%s]', mdb_obj.name, role)
+        return false
     end
-    self.data_sync_object = data_sync_instance:get_instance(mdb_obj)
-    -- 开始同步
-    for _, obj in pairs(cache_property_sync_list) do
-        obj:initialize(self.bus)
-    end
+    self.data_sync_object = data_sync_instance:get_instance()
+    self.data_sync_object:register(mdb_obj, self.tcp_enbaled_sig, type, role)
+    sender_instance.get_instance():init_sig(self.tcp_enbaled_sig, mdb_obj.Identifier)
+    return true
+end
+
+function mgmt:register_service_config(mdb_obj)
+    receiver_instance.get_instance():register(mdb_obj, self.tcp_enbaled_sig)
+end
+
+function mgmt:register_destination_config(mdb_obj)
+    sender_instance.get_instance():register(mdb_obj)
 end
 
 return singleton(mgmt)

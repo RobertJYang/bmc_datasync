@@ -45,6 +45,9 @@ local can_cmds_to_format = {
 }
 
 function module.send_msg(cmd, ...)
+    if not canbus_collection.get_instance().canbus_enabled then
+        return
+    end
     if not can_cmds_to_format[cmd] then
         log:error('send msg failed, wrong cmd [%s]', cmd)
         return

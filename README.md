@@ -9,6 +9,55 @@
 
 # 1 基于 TCP-IP 方式同步
 
+## 1.1 通信机制介绍
+
+通过配置本节点的IP和其他节点IP，在本端创建基于dophi的tcp服务端，接收其他节点发送的数据，同时创建tcp客户端，用于向其他节点同步数据
+
+## 1.2 配置示例
+
+```json
+
+        "DataSync_1": {
+            "CommunicationType": 1,  -- TCP同步
+            "DataSyncRole": 1,  -- 当前节点时发送者
+            "Enabled": true,  -- 开启了TCP同步
+            "Identifier": 1  -- 本机标识
+        },
+        "PropertySync_1": {
+            "SyncMode": 1,  -- 当前节点时周期性同步
+            "SyncInterval": 3,  -- 每3秒同步一次
+            "TTL": 20,  -- 20秒不更新数据即老化
+            "SyncObjectName": "#/Component_BMC",  -- 需要同步的对象
+			-- 同步的接口与属性
+            "SyncObjectItems": [
+                {
+                    "Interface": "bmc.kepler.Systems.Component",
+                    "Properties": [
+                        "Health",
+                        "Presence"
+                    ]
+                }
+            ],
+            "ServiceName": "bmc.kepler.frudata"  -- 目标同步对象所在的服务
+        },
+		-- 目标同步对象
+        "Component_BMC": {
+            "FruId": 255,
+            "Name": "BMC",
+            "Type": 26
+        },
+		-- 本节点的IP信息
+        "ServiceSyncConfig_1": {
+            "Address": "1.1.1.1",
+            "Port": 51000
+        },
+		-- 其他节点的IP信息
+        "DestinationSyncConfig_1": {
+            "Address": "1.1.1.2",
+            "Port": 51001
+        }
+```
+
 # 2 基于 CAN-FD 方式同步
 ## 2.1 CAN-FD 总线介绍
 在不同的设备之间有一条 CAN-FD 总线，每个BMC设备相当于挂接在这个总线上的设备，可以从总线获取或者向总线发布数据。如下图：
@@ -98,3 +147,83 @@ src
   |-- service
     |-- main.lua  ############### bmc_datasync 组件的服务启用入口
 ```
+
+### 2.2.3 CAN-FD 配置示例
+
+
+```json
+        "CANMgmt_1": {
+            "Identifier": 1,  -- CAN标识
+            "Channels": [1, 2],  -- 通道号
+            "Enabled": true  -- CAN使能
+        },
+        "DataSync_1": {
+            "CommunicationType": 0,  -- CAN同步
+        },
+        "PropertySync_1": {
+            "SyncMode": 1,  -- 当前节点时周期性同步
+            "SyncInterval": 3,  -- 每3秒同步一次
+            "TTL": 20,  -- 20秒不更新数据即老化
+            "SyncObjectName": "#/Component_BMC",  -- 需要同步的对象
+			-- 同步的接口与属性
+            "SyncObjectItems": [
+                {
+                    "Interface": "bmc.kepler.Systems.Component",
+                    "Properties": [
+                        "Health",
+                        "Presence"
+                    ]
+                }
+            ],
+            "ServiceName": "bmc.kepler.frudata"  -- 目标同步对象所在的服务
+        },
+		-- 目标同步对象
+        "Component_BMC": {
+            "FruId": 255,
+            "Name": "BMC",
+            "Type": 26
+        }
+```
+
+# 3 配置详解
+
+## 3.1 CANMgmt
+
+|属性名|属性类型|取值说明|
+|---|---|---|
+|Identifier|U8|CAN设备标识，用于标识在CAN协议传输时的消息来源和目的标识，在CAN设备管理域内唯一|
+|Channels|U8[]|CAN设备管理的可用总线集合，数组中每个元素都表征一个可用的CAN设备总线通道，如：0就表示CAN0通道可用|
+|Identifier|Boolean|CAN设备管理的使能标识，表征当前环境是否要使能CAN。true：使能；false：禁用|1|
+
+## 3.2 DataSync
+
+|属性名|属性类型|取值说明|
+|---|---|---|
+|CommunicationType|U8|数据同步的通信类型 0: CAN-FD 1: TCP|
+|Enabled|Boolean|当前TCP同步功能更的使能状态。true：使能；false：禁用|
+|DataSyncRole|U8|数据同步角色，仅用于TCP通信 0：接收者，仅接受其他节点的数据 1：发送者，允许向其他节点同步，同时接受其他节点的数据|
+|Identifier|U8|BMC节点标识，用于标识在TCP协议传输时的消息来源和目的标识，需要保持唯一|
+
+## 3.3 PropertySync
+
+|属性名|属性类型|取值说明|
+|---|---|---|
+|SyncMode|U8|属性同步的模式 0：实时同步 1：周期性同步|
+|SyncInterval|U8|同步间隔，仅周期性同步时使用，单位：秒，取值范围：5~60|
+|TTL|U32|当前同步的数据老化时限，超过后同步的数据会被清楚，单位：秒，0：表示不限制|
+|SyncObjectName|String|目标同步对象名，需要直接引用|
+|SyncObjectItems|目标同步对象信息，表征需要同步那些数据|
+
+## 3.4 ServiceSyncConfig
+
+|属性名|属性类型|取值说明|
+|---|---|---|
+|Address|String|BMC节点之间通信的地址|
+|Port|U16|BMC节点之间通信的端口|
+
+## 3.5 DestinationSyncConfig
+
+|属性名|属性类型|取值说明|
+|---|---|---|
+|Address|String|BMC节点之间通信的地址|
+|Port|U16|BMC节点之间通信的端口|

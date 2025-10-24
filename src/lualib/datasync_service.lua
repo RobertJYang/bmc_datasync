@@ -18,6 +18,9 @@ local base_service = require 'bmc_datasync.service'
 local canbus_collection = require 'canbus.collection'
 local object_mgmt = require 'objects.manager'
 local data_mgmt = require 'data_management'
+local consts = require 'constants'
+local sender_instance = require 'tcp.sender'
+local vos = require 'utils.vos'
 
 local datasync_service = class(base_service)
 
@@ -94,39 +97,127 @@ function datasync_service:exit()
     log:notice('bmc_datasync app exit completed')
 end
 
+--  对象注册有时序依赖，因此先缓存
+local cache_obj = {
+    ['CANMgmt'] = nil,
+    ['PropertySync'] = nil,
+    ['ServiceSyncConfig'] = nil,
+    ['DestinationSyncConfig'] = {}
+}
+
+function datasync_service:cache_register(class_name, cb)
+    if class_name == 'DestinationSyncConfig' then
+        for _, object in ipairs(cache_obj[class_name]) do
+            cb(object)
+        end
+        return
+    end
+    if cache_obj[class_name] then
+        cb(cache_obj[class_name])
+        return
+    end
+end
+
+function datasync_service:register_can_mgmt(object)
+    canbus_collection.get_instance():register(self.bus, object)
+    if canbus_collection.get_instance().canbus_enabled then
+        -- register procedure callbacks
+        self:register_procedure_callbacks()
+    end
+end
+
+function datasync_service:register_datasync(object)
+    if not self.obj_mgmt:register_datasync(object) then
+        return
+    end
+    -- 初始化RPC接口
+    self:init_rpc_method()
+    -- 根据通信类型进行初始化
+    local communication_type = self.obj_mgmt.data_sync_object.communication_type
+    if communication_type == consts.COMMUNICATION_TYPE_CAN then
+        self:cache_register('CANMgmt', function (o)
+            self:register_can_mgmt(o)
+        end)
+    else
+        self:cache_register('ServiceSyncConfig', function (o)
+            self.obj_mgmt:register_service_config(o)
+        end)
+        self:cache_register('DestinationSyncConfig', function (o)
+            self.obj_mgmt:register_destination_config(o)
+        end)
+    end
+    -- 注册信号接口
+    data_mgmt.get_instance().emit_signal_cb = function(...)
+        self:DataSyncDataSyncPropertyUpdated(object, ...)
+    end
+    data_mgmt.get_instance():register()
+    self:cache_register('PropertySync', function (o)
+        self.obj_mgmt:register_property_sync(o, communication_type)
+    end)
+    cache_obj = nil
+end
+
 function datasync_service:register_object_callbacks()
     object_manage.on_add_object(self.bus, function(class_name, object, position)
         if class_name == 'CANMgmt' then
-            canbus_collection.get_instance():register(self.bus, object)
-            if canbus_collection.get_instance().canbus_enabled then
-                -- register procedure callbacks
-                self:register_procedure_callbacks()
+            if not self.obj_mgmt.data_sync_object then
+                cache_obj[class_name] = object
+                return
+            end
+            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+                self.obj_mgmt:register_can_mgmt(object)
             end
         elseif class_name == 'PropertySync' then
-            self.obj_mgmt:register_property_sync(object)
-        elseif class_name == 'DataSync' then
-            self.obj_mgmt:register_datasync(object)
-            -- 注册信号接口
-            data_mgmt.get_instance().emit_signal_cb = function(...) 
-                self:DataSyncDataSyncPropertyUpdated(object, ...)
+            if not self.obj_mgmt.data_sync_object then
+                cache_obj[class_name] = object
+                return
             end
-            self:init_rpc_method()
+            self.obj_mgmt:register_property_sync(object, self.obj_mgmt.data_sync_object.communication_type)
+        elseif class_name == 'DataSync' then
+            self:register_datasync(object)
+        elseif class_name == 'ServiceSyncConfig' then
+            if not self.obj_mgmt.data_sync_object then
+                cache_obj[class_name] = object
+                return
+            end
+            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+                return
+            end
+            self.obj_mgmt:register_service_config(object)
+        elseif class_name == 'DestinationSyncConfig' then
+            if not self.obj_mgmt.data_sync_object then
+                table.insert(cache_obj[class_name], object)
+                return
+            end
+            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+                return
+            end
+            self.obj_mgmt:register_destination_config(object)
         end
     end)
 end
 
+local reboot_time = 0  -- 重启时统计总耗时，因为属性同步时阻塞式的，当前未分帧，所以直接统计总耗时即可，统计完清0
+
 function datasync_service:register_reboot_callbacks()
     reboot_manage.on_prepare(function (...)
+        reboot_time = vos.vos_tick_get()
         canbus_collection.get_instance():close()
         log:notice('bmc_datasync reboot prepare completed')
         return 0
     end)
     reboot_manage.on_action(function (...)
         log:notice('bmc_datasync reboot action completed')
+        local res = sender_instance:get_instance():reboot_process()
+        if vos.vos_tick_get() - reboot_time > 45 then  -- 重启阶段基线45秒，超时输入原因
+            log:warn('reboot failed, [%s]', res)
+        end
+        reboot_time = 0
         return 0
     end)
     reboot_manage.on_cancel(function (...)
         -- NOTE: need re-initialize the canbus while reboot prepare is done then cancelled
+        reboot_time = 0
         log:notice('bmc_datasync reboot is cancelled')
     end)
 end
@@ -153,8 +244,6 @@ function datasync_service:register_procedure_callbacks()
     else
         callbacks.register(self.bus)
     end
-
-    data_mgmt.get_instance():register()
     log:notice('bmc_datasync register procedure callbacks completed')
 end
 

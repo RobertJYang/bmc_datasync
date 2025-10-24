@@ -1,0 +1,51 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "CANMgmt_1": {
+            "Identifier": 1,
+            "Channels": [1, 2],
+            "Enabled": true
+        },
+        "DataSync_1": {
+            "CommunicationType": 1,
+            "DataSyncRole": 1,
+            "Enabled": true,
+            "Identifier": 1
+        },
+        "PropertySync_1": {
+            "SyncMode": 1,
+            "SyncInterval": 3,
+            "TTL": 20,
+            "SyncObjectName": "#/Component_BMC",
+            "SyncObjectItems": [
+                {
+                    "Interface": "bmc.kepler.Systems.Component",
+                    "Properties": [
+                        "Health",
+                        "Presence"
+                    ]
+                }
+            ],
+            "ServiceName": "bmc.kepler.frudata"
+        },
+        "Component_BMC": {
+            "FruId": 255,
+            "Name": "BMC",
+            "Type": 26
+        },
+        "ServiceSyncConfig_1": {
+            "Address": "1.1.1.1",
+            "Port": 51000
+        },
+        "DestinationSyncConfig_1": {
+            "Address": "1.1.1.2",
+            "Port": 51001
+        }
+    }
+}

@@ -1,6 +1,6 @@
 {
     "name": "bmc_datasync",
-    "version": "1.70.24",
+    "version": "1.70.25",
     "type": "application",
     "deployConfig": "bmc_core.service",
     "author": "Huawei",
@@ -25,6 +25,15 @@
             },
             {
                 "conan": "maca/[>=0.0.1]"
+            },
+            {
+                "conan": "frudata/[>=0.0.1]"
+            },
+            {
+                "conan": "persistence/[>=0.0.1]"
+            },
+            {
+                "conan": "ipmi_core/[>=0.0.1]"
             }
         ]
     },

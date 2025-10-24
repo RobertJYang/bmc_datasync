@@ -19,6 +19,8 @@ local definition = require 'canbus.definition'
 local object_mgmt = require 'objects.manager'
 local canbus_dispatcher = require 'canbus.dispatcher'
 local canbus_collection = require 'canbus.collection'
+local receiver_instance = require 'tcp.receiver'
+local data_sync_instance = require 'objects.data_sync'
 local consts = require 'constants'
 local skynet = require 'skynet'
 local vos = require 'utils.vos'
@@ -66,9 +68,15 @@ local function start_check_ttl_task(collections, ttl_check_list)
 end
 
 function data_mgmt:register()
-    canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.PROPERTY_SYNC_REQ, function(...)
-        self:recv(...)
-    end)
+    if data_sync_instance:get_instance().communication_type == consts.COMMUNICATION_TYPE_CAN then
+        canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.PROPERTY_SYNC_REQ, function(...)
+            self:can_recv(...)
+        end)
+    else
+        receiver_instance.get_instance():register_callback(function(...)
+            self:tcp_recv(...)
+        end)
+    end
     start_check_ttl_task(self.collections, self.ttl_check_list)
 end
 
@@ -94,22 +102,22 @@ local function update_datas(collection, update_name, data, src_id, emit_signal_c
     end
 end
 
-function data_mgmt:recv(can_id, channel, msgs)
-    local src_id = can_id.src_id
-    if src_id == canbus_collection:get_instance().identifier then
-        return
+function data_mgmt:process_recv_data(src_id, msgs)
+    local datas
+    if type(datas) == 'table' then
+        -- 先格式化数据
+        local ok, res = pcall(json.decode, msgs)
+        if not ok then
+            log:error('format sync property failed, %s', res)
+            return
+        end
+        datas = res
+    else
+        datas = msgs
     end
-    local payload = definition.sync_property_payload_pattern:unpack(table.concat(msgs))
-    -- 先格式化数据
-    local ok, res = pcall(json.decode, payload.datas)
-    if not ok then
-        log:error('format sync property failed, %s', payload.datas)
-        return
-    end
-
-    local src_name = res.SrcName
-    local update_name = res.UpdateName
-    local data = res.Data
+    local src_name = datas.SrcName
+    local update_name = datas.UpdateName
+    local data = datas.Data
 
     -- 匹配property_sync对象
     local sync_object = object_mgmt.get_instance().property_sync_list[src_name]
@@ -130,6 +138,20 @@ function data_mgmt:recv(can_id, channel, msgs)
     end
 
     update_datas(self.collections[update_name][src_id], update_name, data, src_id, self.emit_signal_cb)
+end
+
+function data_mgmt:can_recv(can_id, channel, msgs)
+    local src_id = can_id.src_id
+    if src_id == canbus_collection:get_instance().identifier then
+        return
+    end
+    local payload = definition.sync_property_payload_pattern:unpack(table.concat(msgs))
+
+    self:process_recv_data(src_id, payload.datas)
+end
+
+function data_mgmt:tcp_recv(msgs)
+    self:process_recv_data(msgs['Identifier'], msgs)
 end
 
 local function format_sync_properties(collection, interface, res, src_id)

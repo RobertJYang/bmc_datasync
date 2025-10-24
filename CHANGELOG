@@ -1,4 +1,7 @@
 All notable changes to this project will be documented in this file.
+## [1.70.25] -2025-09-22
+* 支持基于TCP的属性同步
+
 ## [1.70.24] -2025-09-19
 * bmc_datasync适配conan2
 
