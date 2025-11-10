@@ -37,30 +37,6 @@
                 "baseType": "U8",
                 "default": 0,
                 "description": "数据同步的通信类型 0: CAN-FD 1: TCP"
-            },
-            "Enabled": {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "Boolean",
-                "default": false,
-                "description": "当前TCP同步功能更的使能状态。true：使能；false：禁用"
-            },
-            "DataSyncRole": {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "U8",
-                "default": 0,
-                "description": "数据同步角色，仅用于TCP通信 0：接收者，仅接受其他节点的数据 1：发送者，允许向其他节点同步，同时接受其他节点的数据"
-            },
-            "Identifier": {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "U8",
-                "default": 255,
-                "description": "BMC节点标识，用于标识在TCP协议传输时的消息来源和目的标识，需要保持唯一"
             }
         }
     },
@@ -110,27 +86,51 @@
             }
         }
     },
-    "ServiceSyncConfig": {
+    "TCPMgmt": {
         "properties": {
+            "Enabled": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Boolean",
+                "default": false,
+                "description": "当前TCP同步功能更的使能状态。true：使能；false：禁用"
+            },
+            "Identifier": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 255,
+                "description": "BMC节点标识，用于标识在TCP协议传输时的消息来源和目的标识，需要保持唯一"
+            },
             "Address": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "String",
                 "default": "",
-                "description": "BMC节点之间通信的地址"
+                "description": "当前BMC节点通信地址"
             },
-            "Port":{
+            "Port": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "U16",
                 "default": 51000,
-                "description": "BMC节点之间通信的端口"
+                "description": "当前BMC节点通信端口"
+            },
+            "SyncRole": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "同步角色，仅用于TCP通信 0：接收者，仅接受其他节点的数据 1：发送者，允许向其他节点同步，同时接受其他节点的数据"
             }
         }
     },
-    "DestinationSyncConfig": {
+    "SyncDestination": {
         "properties": {
             "Address": {
                 "usage": [
@@ -138,15 +138,59 @@
                 ],
                 "baseType": "String",
                 "default": "",
-                "description": "BMC节点之间通信的地址"
+                "description": "目标BMC节点通信地址"
             },
-            "Port":{
+            "Port": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "U16",
                 "default": 51000,
-                "description": "BMC节点之间通信的端口"
+                "description": "目标BMC节点通信端口"
+            },
+            "DestinationFilter": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "目标BMC节点地址的用途 0：同步文件和属性 1：仅同步属性 2：仅同步文件"
+            }
+        }
+    },
+    "FileSync": {
+        "properties": {
+            "SyncFileList":{
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String[]",
+                "default": "",
+                "description": "需要同步的文件列表"
+            },
+            "SyncMode":{
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "文件同步的模式 0：实时同步 1：周期性同步"
+            },
+            "SyncInterval": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 5,
+                "description": "同步间隔，仅周期性同步时使用，单位：秒，取值范围：5~60"
+            },
+            "SyncType":{
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1,
+                "description": "文件同步的类型， 0：自动覆盖，即同步完成后直接覆盖原文件 1：回调通知， 即同步后通过广播信号告知文件已同步"
             }
         }
     }

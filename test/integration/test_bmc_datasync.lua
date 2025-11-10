@@ -25,7 +25,8 @@ local function prepare_test_data()
     local test_data_dir = skynet.getenv('TEST_DATA_DIR')
     os.execute('mkdir -p ' .. test_data_dir)
 
-    local dir_list = {'apps/bmc_datasync/mds', 'sr', 'usr/lib64', 'data', 'apps/hwdiscovery/mds', 'apps/frudata/mds'}
+    local dir_list = {'apps/bmc_datasync/mds', 'sr', 'usr/lib64', 'data', 'apps/hwdiscovery/mds',
+        'apps/frudata/mds', '/dump'}
     for _, path in pairs(dir_list) do
         os.execute('mkdir -p ' .. test_data_dir .. path)
     end
@@ -95,7 +96,7 @@ local function test_entry()
     local bus = sd_bus.open_user(true)
     wait_test_resource_is_ready(bus)
     log:info('================ test start ================')
-    skynet.sleep(1000)  -- 等待1000用于对象注册和数据同步
+    skynet.sleep(800)  -- 等待800用于对象注册和数据同步
     require 'test_entry'.test_entry(bus)
     log:info('================ test complete ================')
 end

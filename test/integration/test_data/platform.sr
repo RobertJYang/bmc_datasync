@@ -13,14 +13,11 @@
             "Enabled": true
         },
         "DataSync_1": {
-            "CommunicationType": 1,
-            "DataSyncRole": 1,
-            "Enabled": true,
-            "Identifier": 1
+            "CommunicationType": 1
         },
         "PropertySync_1": {
             "SyncMode": 1,
-            "SyncInterval": 3,
+            "SyncInterval": 5,
             "TTL": 20,
             "SyncObjectName": "#/Component_BMC",
             "SyncObjectItems": [
@@ -39,13 +36,26 @@
             "Name": "BMC",
             "Type": 26
         },
-        "ServiceSyncConfig_1": {
+        "TCPMgmt_1": {
+            "Enabled": true,
+            "Identifier": 1,
             "Address": "1.1.1.1",
-            "Port": 51000
+            "Port": 51000,
+            "SyncRole": 1
         },
-        "DestinationSyncConfig_1": {
+        "SyncDestination_1": {
             "Address": "1.1.1.2",
-            "Port": 51001
+            "Port": 51000,
+            "DestinationFilter": 0
+        },
+        "FileSync_1": {
+            "SyncFileList": [
+                "a.txt",
+                "b.txt"
+            ],
+            "SyncMode": 1,
+            "SyncInterval": 5,
+            "SyncType": 0
         }
     }
 }

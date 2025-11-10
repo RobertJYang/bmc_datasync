@@ -16,15 +16,20 @@ local property_sync_instance = require 'objects.property_sync'
 local data_sync_instance = require 'objects.data_sync'
 local sender_instance = require 'tcp.sender'
 local receiver_instance = require 'tcp.receiver'
+local tcp_mgmt_instance = require 'tcp.tcp_mgmt'
 local signal = require 'mc.signal'
+local file_sync_instance = require 'objects.file_sync'
+local file_sec = require 'utils.file'
 
 local mgmt = class{}
 
 function mgmt:ctor(bus)
     self.bus = bus
     self.property_sync_list = {}
+    self.file_sync_list = {}
     self.data_sync_object = nil
     self.tcp_enbaled_sig = signal.new()
+    self.address_update_sig = signal.new()
 end
 
 local function check_property_sync_valid(obj, name)
@@ -66,10 +71,42 @@ function mgmt:register_property_sync(mdb_obj, communication_type)
         log:error('register [%s] failed, invalid prop: [%s]', name, err_msg)
         return
     end
-    local object = property_sync_instance.new(mdb_obj)
-    object.name = name
-    self.property_sync_list[object.name] = object
-    object:initialize(self.bus, communication_type)
+    local object = property_sync_instance.new(mdb_obj, name)
+    self.property_sync_list[name] = object
+    object:initialize(self.bus, communication_type, self.tcp_enbaled_sig)
+end
+
+local function check_file_sync_valid(obj, name)
+    local value = obj.SyncMode
+    if value ~= consts.SYNC_MODE_REALTIME and value ~= consts.SYNC_MODE_PERIOD then
+        return false, 'SyncMode: ' .. value
+    end
+    value = obj.SyncType
+    if value ~= consts.DATASYNC_FILE_TYPE_AUTO and value ~= consts.DATASYNC_FILE_TYPE_SEND then
+        return false, 'SyncType: ' .. value
+    end
+
+    -- 校验文件路径是否非法
+    for _, path in pairs(obj.SyncFileList) do
+        if path == '' or file_sec.check_shell_special_character_s(path) ~= 0 or
+            string.match(path, '--checkpoint[=-=]') then
+            return false, 'SyncFileList'
+        end
+    end
+
+    return true
+end
+
+function mgmt:register_file_sync(mdb_obj)
+    local name = mdb_obj.name
+    local ok, err_msg = check_file_sync_valid(mdb_obj)
+    if not ok then
+        log:error('register [%s] failed, invalid prop: [%s]', name, err_msg)
+        return
+    end
+    local object = file_sync_instance.new(mdb_obj, name)
+    self.file_sync_list[name] = object
+    object:initialize(self.bus, self.tcp_enbaled_sig)
 end
 
 function mgmt:register_datasync(mdb_obj)
@@ -79,24 +116,26 @@ function mgmt:register_datasync(mdb_obj)
         log:error('init data sync [%s] failed, invalid CommunicationType: [%s]', mdb_obj.name, type)
         return false
     end
-    local role = mdb_obj.DataSyncRole
-    -- 如果通信类型配置错误，不开启同步
-    if role ~= consts.DATASYNC_ROLE_RECEIVER and role ~= consts.DATASYNC_ROLE_SENDER then
-        log:error('init data sync [%s] failed, invalid DataSyncRole: [%s]', mdb_obj.name, role)
-        return false
-    end
-    self.data_sync_object = data_sync_instance:get_instance()
-    self.data_sync_object:register(mdb_obj, self.tcp_enbaled_sig, type, role)
-    sender_instance.get_instance():init_sig(self.tcp_enbaled_sig, mdb_obj.Identifier)
+    local object = data_sync_instance:get_instance()
+    object:register(type)
+    self.data_sync_object = object
     return true
 end
 
-function mgmt:register_service_config(mdb_obj)
-    receiver_instance.get_instance():register(mdb_obj, self.tcp_enbaled_sig)
+function mgmt:register_tcp_mgmt(mdb_obj)
+    local role = mdb_obj.SyncRole
+    -- 如果通信类型配置错误，不开启同步
+    if role ~= consts.DATASYNC_ROLE_RECEIVER and role ~= consts.DATASYNC_ROLE_SENDER then
+        log:error('register [%s] failed, invalid sync role: [%s]', mdb_obj.name, role)
+        return
+    end
+    tcp_mgmt_instance.get_instance():register(mdb_obj, self.tcp_enbaled_sig, self.address_update_sig, role)
+    -- 注册服务端
+    receiver_instance.get_instance():register(self.tcp_enbaled_sig, self.address_update_sig)
 end
 
-function mgmt:register_destination_config(mdb_obj)
-    sender_instance.get_instance():register(mdb_obj)
+function mgmt:register_sync_destination(mdb_obj)
+    sender_instance.get_instance():register(mdb_obj, self.tcp_enbaled_sig)
 end
 
 return singleton(mgmt)

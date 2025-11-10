@@ -36,27 +36,6 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
-                },
-                "Enabled": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "DataSyncRole": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U8"
-                        }
-                    ]
-                },
-                "Identifier": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U8"
-                        }
-                    ]
                 }
             },
             "type": "object",
@@ -109,8 +88,22 @@
             "interfaces": {},
             "additionalProperties": false
         },
-        "ServiceSyncConfig": {
+        "TCPMgmt": {
             "properties": {
+                "Enabled": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "Identifier": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
                 "Address": {
                     "allOf": [
                         {
@@ -122,6 +115,13 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        }
+                    ]
+                },
+                "SyncRole": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
                         }
                     ]
                 }
@@ -130,7 +130,7 @@
             "interfaces": {},
             "additionalProperties": false
         },
-        "DestinationSyncConfig": {
+        "SyncDestination": {
             "properties": {
                 "Address": {
                     "allOf": [
@@ -143,6 +143,48 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        }
+                    ]
+                },
+                "DestinationFilter": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
+        "FileSync": {
+            "properties": {
+                "SyncFileList": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String[]"
+                        }
+                    ]
+                },
+                "SyncMode": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "SyncInterval": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "SyncType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
                         }
                     ]
                 }
@@ -164,11 +206,14 @@
         "^PropertySync_": {
             "$ref": "#/defs/PropertySync"
         },
-        "^ServiceSyncConfig_": {
-            "$ref": "#/defs/ServiceSyncConfig"
+        "^TCPMgmt_": {
+            "$ref": "#/defs/TCPMgmt"
         },
-        "^DestinationSyncConfig_": {
-            "$ref": "#/defs/DestinationSyncConfig"
+        "^SyncDestination_": {
+            "$ref": "#/defs/SyncDestination"
+        },
+        "^FileSync_": {
+            "$ref": "#/defs/FileSync"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",

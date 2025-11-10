@@ -19,8 +19,9 @@ local privilege = require 'mc.privilege'
 local can_mgmt_class_types = require 'class.types.CANMgmt'
 local data_sync_class_types = require 'class.types.DataSync'
 local property_sync_class_types = require 'class.types.PropertySync'
-local service_sync_config_class_types = require 'class.types.ServiceSyncConfig'
-local destination_sync_config_class_types = require 'class.types.DestinationSyncConfig'
+local tcp_mgmt_class_types = require 'class.types.TCPMgmt'
+local sync_destination_class_types = require 'class.types.SyncDestination'
+local file_sync_class_types = require 'class.types.FileSync'
 local data_sync_intf_types = require 'bmc_datasync.json_types.DataSync'
 local properties_intf_types = require 'bmc_datasync.json_types.Properties'
 
@@ -54,27 +55,9 @@ local DataSync = {
             ['baseType'] = 'U8',
             ['default'] = 0,
             ['validator'] = data_sync_class_types.CommunicationType
-        },
-        ['Enabled'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'Boolean',
-            ['default'] = false,
-            ['validator'] = data_sync_class_types.Enabled
-        },
-        ['DataSyncRole'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 0,
-            ['validator'] = data_sync_class_types.DataSyncRole
-        },
-        ['Identifier'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 255,
-            ['validator'] = data_sync_class_types.Identifier
         }
     },
-    ['default_props'] = {['CommunicationType'] = 0, ['Enabled'] = false, ['DataSyncRole'] = 0, ['Identifier'] = 255},
+    ['default_props'] = {['CommunicationType'] = 0},
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Managers.DataSync'] = {},
         ['bmc.kepler.Object.Properties'] = {
@@ -169,40 +152,100 @@ local PropertySync = {
     }
 }
 
-local ServiceSyncConfig = {
+local TCPMgmt = {
     ['prop_configs'] = {
+        ['Enabled'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Boolean',
+            ['default'] = false,
+            ['validator'] = tcp_mgmt_class_types.Enabled
+        },
+        ['Identifier'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = tcp_mgmt_class_types.Identifier
+        },
         ['Address'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
             ['default'] = '',
-            ['validator'] = service_sync_config_class_types.Address
+            ['validator'] = tcp_mgmt_class_types.Address
         },
         ['Port'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U16',
             ['default'] = 51000,
-            ['validator'] = service_sync_config_class_types.Port
+            ['validator'] = tcp_mgmt_class_types.Port
+        },
+        ['SyncRole'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = tcp_mgmt_class_types.SyncRole
         }
     },
-    ['default_props'] = {['Address'] = '', ['Port'] = 51000}
+    ['default_props'] = {
+        ['Enabled'] = false,
+        ['Identifier'] = 255,
+        ['Address'] = '',
+        ['Port'] = 51000,
+        ['SyncRole'] = 0
+    }
 }
 
-local DestinationSyncConfig = {
+local SyncDestination = {
     ['prop_configs'] = {
         ['Address'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
             ['default'] = '',
-            ['validator'] = destination_sync_config_class_types.Address
+            ['validator'] = sync_destination_class_types.Address
         },
         ['Port'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U16',
             ['default'] = 51000,
-            ['validator'] = destination_sync_config_class_types.Port
+            ['validator'] = sync_destination_class_types.Port
+        },
+        ['DestinationFilter'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = sync_destination_class_types.DestinationFilter
         }
     },
-    ['default_props'] = {['Address'] = '', ['Port'] = 51000}
+    ['default_props'] = {['Address'] = '', ['Port'] = 51000, ['DestinationFilter'] = 0}
+}
+
+local FileSync = {
+    ['prop_configs'] = {
+        ['SyncFileList'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String[]',
+            ['default'] = '',
+            ['validator'] = file_sync_class_types.SyncFileList
+        },
+        ['SyncMode'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = file_sync_class_types.SyncMode
+        },
+        ['SyncInterval'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 5,
+            ['validator'] = file_sync_class_types.SyncInterval
+        },
+        ['SyncType'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 1,
+            ['validator'] = file_sync_class_types.SyncType
+        }
+    },
+    ['default_props'] = {['SyncFileList'] = '', ['SyncMode'] = 0, ['SyncInterval'] = 5, ['SyncType'] = 1}
 }
 
 local M = {}
@@ -211,8 +254,9 @@ function M.init(bus)
     class('CANMgmt', CANMgmt):set_bus(bus)
     class('DataSync', DataSync):set_bus(bus)
     class('PropertySync', PropertySync):set_bus(bus)
-    class('ServiceSyncConfig', ServiceSyncConfig):set_bus(bus)
-    class('DestinationSyncConfig', DestinationSyncConfig):set_bus(bus)
+    class('TCPMgmt', TCPMgmt):set_bus(bus)
+    class('SyncDestination', SyncDestination):set_bus(bus)
+    class('FileSync', FileSync):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
