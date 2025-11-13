@@ -10,7 +10,6 @@
 --
 -- Create: 2025-7-21
 -- Description: common interfaces.
-local log = require 'mc.logging'
 
 local module = {}
 module.__index = module

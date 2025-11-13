@@ -13,16 +13,15 @@ local singleton = require 'mc.singleton'
 local log = require 'mc.logging'
 local skynet = require 'skynet'
 local service_ok, cnc_server_instance = pcall(require, 'mc.cnc.server')
-local data_sync_instance = require 'objects.data_sync'
+local tcp_mgmt_instance = require 'tcp.tcp_mgmt'
 
 local module = class{}
 
 function module:ctor()
-    self.name = nil
-    self.service_addr = nil
-    self.mdb_obj = nil
     -- 默认为空函数避免报错
-    self.sync_callback = function(...)
+    self.sync_propery_callback = function(...)
+    end
+    self.sync_file_callback = function(...)
     end
     self.cnc_service = nil
 end
@@ -34,58 +33,55 @@ function module:update_cnc_service(name, value)
         return
     end
     if value then
-        self:create_cnc_client()
+        self:create_cnc_service()
     elseif self.cnc_service then
         self.cnc_service:destroy()
         self.cnc_service = nil
     end
 end
 
-function module:register(mdb_object, tcp_enabled_sig)
+-- IP地址发生变更后需要重新建立服务端
+function module:update_service_address()
+    if tcp_mgmt_instance:get_instance().tcp_enabled and self.cnc_service then
+        self.cnc_service:destroy()
+        self.cnc_service = nil
+    end
+    self:create_cnc_service()
+    log:notice('service config address change to [%s]', tcp_mgmt_instance:get_instance().service_address)
+end
+
+function module:register(tcp_sig, address_sig)
     -- 注册回调
-    tcp_enabled_sig:on(function(name, value)
+    tcp_sig:on(function(name, value)
         self:update_cnc_service(name, value)
     end)
-
-    if self.mdb_obj then
-        log:error('service config duplicate register [%s]', mdb_object.name)
-        return
-    end
-    self.mdb_obj = mdb_object
-    -- 创建对于IP地址的监听，发生变更后需要重新建立服务端
-    mdb_object.property_changed:on(function(name, value, sender)
-        if name ~= 'Address' and name ~= 'Port' then
-            return
-        end
-        self.service_addr = string.format('tcp://ipv4:%s:%s:1', mdb_object.Address, mdb_object.Port)
-        log:notice('service config address [%s] change to [%s]', mdb_object.name, self.service_addr)
-        if data_sync_instance:get_instance().tcp_enabled and self.cnc_service then
-            self.cnc_service:destroy()
-            self.cnc_service = nil
-        end
-        self:create_cnc_service()
+    address_sig:on(function(address)
+        self:update_service_address(address)
     end)
-    self.service_addr = string.format('tcp://ipv4:%s:%s:1', mdb_object.Address, mdb_object.Port)
-    log:notice('init service config [%s] address [%s]', mdb_object.name, self.service_addr)
-    if data_sync_instance:get_instance().tcp_enabled then
+
+    if tcp_mgmt_instance:get_instance().tcp_enabled then
         self:create_cnc_service()
     end
 end
 
-function module:register_callback(cb)
-    self.sync_callback = cb
+function module:register_callback(property_cb, file_cb)
+    self.sync_propery_callback = property_cb
+    self.sync_file_callback = file_cb
 end
 
 function module:create_cnc_service()
+    if self.cnc_service then
+        return
+    end
     if not service_ok then
-        log:error('require setvice failed, err %s', cnc_server_instance)
+        log:info('require setvice failed, err %s', cnc_server_instance)
         return
     end
     local ok, err
     local try_count = 0  --  统计重试次数（默认0）
     while not ok and try_count ~= 60 do  -- 重试60次（10分钟）
         ok, err = pcall(function()
-            self.cnc_service = cnc_server_instance.new(self.service_addr)
+            self.cnc_service = cnc_server_instance.new(tcp_mgmt_instance:get_instance().service_address)
         end)
         if ok then
             break
@@ -105,7 +101,9 @@ function module:create_cnc_service()
         -- 校验数据是否合法
         if method == 'UpdateProperty' then
             -- 更新数据
-            self.sync_callback(datas)
+            self.sync_propery_callback(datas)
+        elseif method == 'UpdateFile' then
+            self.sync_file_callback(datas)
         end
     end)
 end

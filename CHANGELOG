@@ -1,5 +1,9 @@
 All notable changes to this project will be documented in this file.
-## [1.70.25] -2025-09-22
+## [1.70.26] -2025-10-31
+* 支持基于TCP的文件同步
+* 优化配置模型
+
+## [1.70.25] -2025-10-22
 * 支持基于TCP的属性同步
 
 ## [1.70.24] -2025-09-19

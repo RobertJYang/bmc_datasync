@@ -11,17 +11,24 @@
 
 ## 1.1 通信机制介绍
 
-通过配置本节点的IP和其他节点IP，在本端创建基于dophi的tcp服务端，接收其他节点发送的数据，同时创建tcp客户端，用于向其他节点同步数据
+节点通信基于dophi创建客户端和服务端，实现2个节点间的通信。
+
+对于需要发送数据的节点需要配置对端节点的IP信息，用于创建客户端发送本届点的数据。
+
+对应的需要接收数据的节点则需要通过本节点的IP信息创建服务端。
 
 ## 1.2 配置示例
 
 ```json
-
         "DataSync_1": {
-            "CommunicationType": 1,  -- TCP同步
-            "DataSyncRole": 1,  -- 当前节点时发送者
-            "Enabled": true,  -- 开启了TCP同步
-            "Identifier": 1  -- 本机标识
+            "CommunicationType": 1  -- TCP同步
+        },
+        "TCPMgmt_1": {
+            "Enabled": true,  -- 开启TCP同步
+            "Identifier": 1,  -- 本机标识
+            "Address": "76.76.16.1",  -- 本机地址
+            "Port": 51000,  -- 本机端口
+            "SyncRole": 1  -- 同步角色为发送者
         },
         "PropertySync_1": {
             "SyncMode": 1,  -- 当前节点时周期性同步
@@ -40,23 +47,67 @@
             ],
             "ServiceName": "bmc.kepler.frudata"  -- 目标同步对象所在的服务
         },
-		-- 目标同步对象
+		-- 目标同步对象（举例）
         "Component_BMC": {
             "FruId": 255,
             "Name": "BMC",
             "Type": 26
         },
-		-- 本节点的IP信息
-        "ServiceSyncConfig_1": {
-            "Address": "1.1.1.1",
-            "Port": 51000
-        },
 		-- 其他节点的IP信息
-        "DestinationSyncConfig_1": {
-            "Address": "1.1.1.2",
-            "Port": 51001
+        "ServiceDestination_1": {
+            "Address": "76.76.16.2",
+            "Port": 51000,
+            "DestinationFilter": 0  -- 本地址用于属性同步和文件同步
+        },
+        "ServiceDestination_2": {
+            "Address": "76.76.16.3",
+            "Port": 51001,
+            "DestinationFilter": 1  -- 本地址仅用于属性同步
+        },
+        "FileSync_1": {
+            "SyncFileList": [  -- 同步的文件列表
+                "/dev/shm/a.txt"
+            ],
+            "SyncMode": 1,  -- 周期性同步
+            "SyncInterval": 5,  -- 同步周期5s
+            "SyncType": 0 -- 当前的文件可以直接覆盖远端节点
         }
 ```
+
+## 1.3 属性同步机制
+
+```mermaid
+graph TD;
+    发送者节点A --创建--> 客户端
+    发送者节点A --周期性--> 序列化目标文件
+    发送者节点A --监听--> 获取由内容变更的文件名
+    获取由内容变更的文件名 --> 序列化目标文件
+    序列化目标文件 --调用接口--> 客户端
+    客户端 -->  发送数据
+    发送数据 --> 服务端B
+    接收者节点B --创建--> 服务端B
+    服务端B --广播--> 信号
+    业务APP --订阅--> 信号
+    信号 --通知--> 业务APP
+    业务APP --调用接口查询同步数据--> 服务端B
+```
+
+## 1.4 文件同步机制
+
+```mermaid
+graph TD;
+    发送者节点A --创建--> 客户端
+    发送者节点A --周期性/监听方式--> 收集属性
+    收集属性 --调用接口--> 客户端
+    客户端 -->  发送数据
+    发送数据 --> 服务端B
+    接收者节点B --创建--> 服务端B
+    服务端B --自动覆盖--> 替换目标文件
+    服务端B --回调通知--> 信号
+    业务APP --订阅--> 信号
+    信号 --通知--> 业务APP
+```
+
 
 # 2 基于 CAN-FD 方式同步
 ## 2.1 CAN-FD 总线介绍
@@ -200,11 +251,18 @@ src
 |属性名|属性类型|取值说明|
 |---|---|---|
 |CommunicationType|U8|数据同步的通信类型 0: CAN-FD 1: TCP|
+
+## 3.3 TCPMgmt
+
+|属性名|属性类型|取值说明|
+|---|---|---|
 |Enabled|Boolean|当前TCP同步功能更的使能状态。true：使能；false：禁用|
 |DataSyncRole|U8|数据同步角色，仅用于TCP通信 0：接收者，仅接受其他节点的数据 1：发送者，允许向其他节点同步，同时接受其他节点的数据|
 |Identifier|U8|BMC节点标识，用于标识在TCP协议传输时的消息来源和目的标识，需要保持唯一|
+|Address|String|当前BMC节点的通信地址|
+|Port|U16|当前BMC节点的通信端口|
 
-## 3.3 PropertySync
+## 3.4 PropertySync
 
 |属性名|属性类型|取值说明|
 |---|---|---|
@@ -214,16 +272,19 @@ src
 |SyncObjectName|String|目标同步对象名，需要直接引用|
 |SyncObjectItems|目标同步对象信息，表征需要同步那些数据|
 
-## 3.4 ServiceSyncConfig
+## 3.5 SyncDestination
 
 |属性名|属性类型|取值说明|
 |---|---|---|
-|Address|String|BMC节点之间通信的地址|
-|Port|U16|BMC节点之间通信的端口|
+|Address|String|目标节点的地址|
+|Port|U16|目标节点的端口|
+|DestinationFilter|U8|目标节点地址的用途 0：同步文件和属性 1： 仅同步属性 2：仅同步文件|
 
-## 3.5 DestinationSyncConfig
+## 3.6 FileSync
 
 |属性名|属性类型|取值说明|
 |---|---|---|
-|Address|String|BMC节点之间通信的地址|
-|Port|U16|BMC节点之间通信的端口|
+|SyncFileList|String[]|需要同步的文件列表<br>由于传输不会对文件的内容进行加密等操作，所以传输的文件内容本身应当考虑安全性，例如按需进行加密|
+|SyncMode|U8|属性同步的模式 0：实时同步 1：周期性同步|
+|SyncInterval|U8|同步间隔，仅周期性同步时使用，单位：秒，取值范围：5~60|
+|SyncType|U8|文件同步的类型 0：自动覆盖，即同步完成后直接覆盖原文件 1：回调通知模式，即同步后通过广播信号的方式告知文件已同步<br>同步后直接覆盖的模式应当用于低风险文件，避免如账户信息等关键文件被替换导致异常，或者使用回调通知模式，由业务组件保证文件操作的安全性|

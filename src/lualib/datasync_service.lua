@@ -97,16 +97,17 @@ function datasync_service:exit()
     log:notice('bmc_datasync app exit completed')
 end
 
---  对象注册有时序依赖，因此先缓存
+-- 对象注册有时序依赖，因此先缓存对象
 local cache_obj = {
     ['CANMgmt'] = nil,
     ['PropertySync'] = nil,
-    ['ServiceSyncConfig'] = nil,
-    ['DestinationSyncConfig'] = {}
+    ['TCPMgmt'] = nil,
+    ['SyncDestination'] = {},
+    ['FileSync'] = {}
 }
 
 function datasync_service:cache_register(class_name, cb)
-    if class_name == 'DestinationSyncConfig' then
+    if class_name == 'SyncDestination' or class_name == 'FileSync' then
         for _, object in ipairs(cache_obj[class_name]) do
             cb(object)
         end
@@ -114,7 +115,6 @@ function datasync_service:cache_register(class_name, cb)
     end
     if cache_obj[class_name] then
         cb(cache_obj[class_name])
-        return
     end
 end
 
@@ -139,11 +139,14 @@ function datasync_service:register_datasync(object)
             self:register_can_mgmt(o)
         end)
     else
-        self:cache_register('ServiceSyncConfig', function (o)
-            self.obj_mgmt:register_service_config(o)
+        self:cache_register('TCPMgmt', function (o)
+            self.obj_mgmt:register_tcp_mgmt(o)
         end)
-        self:cache_register('DestinationSyncConfig', function (o)
-            self.obj_mgmt:register_destination_config(o)
+        self:cache_register('SyncDestination', function (o)
+            self.obj_mgmt:register_sync_destination(o)
+        end)
+        self:cache_register('FileSync', function (o)
+            self.obj_mgmt:register_file_sync(o)
         end)
     end
     -- 注册信号接口
@@ -159,40 +162,28 @@ end
 
 function datasync_service:register_object_callbacks()
     object_manage.on_add_object(self.bus, function(class_name, object, position)
-        if class_name == 'CANMgmt' then
-            if not self.obj_mgmt.data_sync_object then
+        if class_name == 'DataSync' then
+            self:register_datasync(object)
+        elseif not self.obj_mgmt.data_sync_object then
+            -- 部分对象存在多个
+            if class_name == 'SyncDestination' or class_name == 'FileSync' then
+                table.insert(cache_obj[class_name], object)
+            else
                 cache_obj[class_name] = object
-                return
-            end
-            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
-                self.obj_mgmt:register_can_mgmt(object)
             end
         elseif class_name == 'PropertySync' then
-            if not self.obj_mgmt.data_sync_object then
-                cache_obj[class_name] = object
-                return
-            end
             self.obj_mgmt:register_property_sync(object, self.obj_mgmt.data_sync_object.communication_type)
-        elseif class_name == 'DataSync' then
-            self:register_datasync(object)
-        elseif class_name == 'ServiceSyncConfig' then
-            if not self.obj_mgmt.data_sync_object then
-                cache_obj[class_name] = object
-                return
-            end
-            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
-                return
-            end
-            self.obj_mgmt:register_service_config(object)
-        elseif class_name == 'DestinationSyncConfig' then
-            if not self.obj_mgmt.data_sync_object then
-                table.insert(cache_obj[class_name], object)
-                return
-            end
-            if self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
-                return
-            end
-            self.obj_mgmt:register_destination_config(object)
+        elseif class_name == 'CANMgmt' and self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+            self.obj_mgmt:register_can_mgmt(object)
+        elseif self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+            -- 如果是CAN通信，依赖TCP通信的对象都不需要注册了
+            return
+        elseif class_name == 'TCPMgmt' then
+            self.obj_mgmt:register_tcp_mgmt(object)
+        elseif class_name == 'SyncDestination' then
+            self.obj_mgmt:register_sync_destination(object)
+        elseif class_name == 'FileSync' then
+            self.obj_mgmt:register_file_sync(object)
         end
     end)
 end
@@ -207,12 +198,12 @@ function datasync_service:register_reboot_callbacks()
         return 0
     end)
     reboot_manage.on_action(function (...)
-        log:notice('bmc_datasync reboot action completed')
         local res = sender_instance:get_instance():reboot_process()
         if vos.vos_tick_get() - reboot_time > 45 then  -- 重启阶段基线45秒，超时输入原因
             log:warn('reboot failed, [%s]', res)
         end
         reboot_time = 0
+        log:notice('bmc_datasync reboot action completed')
         return 0
     end)
     reboot_manage.on_cancel(function (...)
@@ -249,7 +240,7 @@ end
 
 function datasync_service:register_debug_callbacks()
     debug_manage.on_dump(function(ctx, path)
-        log:notice('bmc_datasync dump start ...')
+        log:notice('dump start')
 
         -- validate the file and open it
         local ok = file_checker.check_realpath_before_open_s(path)
@@ -267,6 +258,7 @@ function datasync_service:register_debug_callbacks()
         canbus_collection.get_instance():dump_canbus(path)
         -- dump property sync
         data_mgmt.get_instance():dump(path)
+        log:notice('dump end')
     end)
 end
 

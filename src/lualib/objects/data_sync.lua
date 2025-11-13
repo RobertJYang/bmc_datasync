@@ -9,36 +9,16 @@
 -- See the Mulan PSL v2 for more details.
 
 local class = require 'mc.class'
-local consts = require 'constants'
 local singleton = require 'mc.singleton'
 
 local module = class{}
 
 function module:ctor()
     self.communication_type = nil
-    self.tcp_enabled = false
-    self.sync_role = nil
 end
 
-function module:register(mdb_object, signal, type, role)
+function module:register(type)
     self.communication_type = type
-    self.sync_role = role
-    mdb_object.property_changed:on(function(name, value, sender)
-        if name ~= 'Enabled' and name ~= 'DataSyncRole' then
-            return
-        end
-
-        if name == 'Enabled' then
-            self.tcp_enabled = value
-            signal:emit(name, value)
-        elseif name == 'DataSyncRole' then
-            self.sync_role = value
-            signal:emit(name)
-        end
-    end)
-    self.tcp_enabled = mdb_object.Enabled
-    self.sync_role = mdb_object.DataSyncRole
 end
-
 
 return singleton(module)

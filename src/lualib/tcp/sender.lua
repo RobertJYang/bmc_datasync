@@ -14,16 +14,19 @@ local log = require 'mc.logging'
 local consts = require 'constants'
 local skynet = require 'skynet'
 local client_ok, cnc_client_instance = pcall(require, 'mc.cnc.client')
-local data_sync_instance = require 'objects.data_sync'
+local tcp_mgmt_instance = require 'tcp.tcp_mgmt'
 local vos = require 'utils.vos'
 
 local module = class{}
 
+local tcp_destination_fmt = 'tcp://peer:ipv4:%s:%s:1'
+
 function module:ctor()
     self.mdb_obj_list = {}
     self.cnc_client_list = {}
-    self.service_addr_list = {}
+    self.destination_addr_list = {}
     self.identifier = nil
+    self.sync_filter_list = {}
 end
 
 -- 用于统计发送失败次数
@@ -58,14 +61,12 @@ end
 
 -- 根据使能状态更新所有客户端
 function module:update_cnc_client()
-    local data_sync_object = data_sync_instance:get_instance()
-    local enable = data_sync_object.tcp_enabled and data_sync_object.sync_role == consts.DATASYNC_ROLE_SENDER
     -- 只有既开启TCP同步使能又时发送者才需要创建客户端
-    if enable then
+    if tcp_mgmt_instance:get_instance():get_sync_role() == consts.DATASYNC_ROLE_SENDER then
         if next(self.cnc_client_list) then
             return
         end
-        for object_name, _ in pairs(self.service_addr_list) do
+        for object_name, _ in pairs(self.destination_addr_list) do
             self:create_cnc_client(object_name)
         end
         return
@@ -90,51 +91,51 @@ function module:init_sig(tcp_enabled_sig, identifier)
     self.identifier = identifier
 end
 
-function module:register(mdb_object)
-    local object_name = mdb_object.name
-    if self.mdb_obj_list[object_name] then
-        log:error('destination config duplicate register [%s]', object_name)
-        return
-    end
-
-    self.mdb_obj_list[object_name] = mdb_object
-    local data_sync_object = data_sync_instance:get_instance()
-    -- 创建对于IP地址的监听，发生变更后需要重新建立服务端
-    mdb_object.property_changed:on(function(name, value, sender)
+function module:start_listen_task(mdb_object, tcp_mgmt_object, object_name)
+    mdb_object.property_changed:on(function(name, _, _)
         if name ~= 'Address' and name ~= 'Port' then
             return
         end
-        self.service_addr_list[object_name] = string.format('tcp://peer:ipv4:%s:%s:1', mdb_object.Address, mdb_object.Port)
-        log:notice('destination config address [%s] change to [%s]', object_name, self.service_addr_list[object_name])
+        self.destination_addr_list[object_name] = string.format(tcp_destination_fmt, mdb_object.Address, mdb_object.Port)
+        log:notice('destination config address [%s] change to [%s]', object_name, self.destination_addr_list[object_name])
         -- 地址变更时检测是否需要创建客户端，否则更新地址即可
-        if data_sync_object.tcp_enabled and data_sync_object.sync_role == consts.DATASYNC_ROLE_SENDER then
+        if tcp_mgmt_object:get_sync_role() == consts.DATASYNC_ROLE_SENDER then
             self:destroy_cnc_client(object_name)
             self:create_cnc_client(object_name)
         end
     end)
+end
 
-    self.service_addr_list[object_name] = string.format('tcp://peer:ipv4:%s:%s:1', mdb_object.Address, mdb_object.Port)
-    log:notice('init destination config [%s] address [%s]', object_name, self.service_addr_list[object_name])
-    -- TCP同步禁用或者当前节点是接收者时不创建客户端
-    if not data_sync_object.tcp_enabled or data_sync_object.sync_role ~= consts.DATASYNC_ROLE_SENDER then
-        return
-    end
-    -- 避免阻塞时调用
-    skynet.fork_once(function ()
-        self:create_cnc_client(object_name)
+function module:register(mdb_object, tcp_enabled_sig)
+    tcp_enabled_sig:on(function()
+        self:update_cnc_client()
     end)
+    local object_name = mdb_object.name
+    self.mdb_obj_list[object_name] = mdb_object
+    self.sync_filter_list[object_name] = mdb_object.DestinationFilter
+    local tcp_mgmt_object = tcp_mgmt_instance:get_instance()
+    -- 创建对于IP地址的监听，发生变更后需要重新建立服务端
+    self:start_listen_task(mdb_object, tcp_mgmt_object, object_name)
+    self.destination_addr_list[object_name] = string.format(tcp_destination_fmt, mdb_object.Address, mdb_object.Port)
+    log:notice('init destination config [%s] address [%s]', object_name, self.destination_addr_list[object_name])
+    -- TCP同步禁用或者当前节点是接收者时不创建客户端
+    if tcp_mgmt_object:get_sync_role() == consts.DATASYNC_ROLE_SENDER then
+        skynet.fork_once(function ()
+            self:create_cnc_client(object_name)
+        end)
+    end
 end
 
 function module:create_cnc_client(object_name)
     if not client_ok then
-        log:error('require service failed, err %s', cnc_client_instance)
+        log:info('require service failed, err %s', cnc_client_instance)
         return
     end
     local ok, err
     local try_count = 0  --  统计重试次数（默认0）
     while not ok and try_count ~= 60 do  -- 重试60次（10分钟）
         ok, err = pcall(function()
-            self.cnc_client_list[object_name] = cnc_client_instance.new(self.service_addr_list[object_name])
+            self.cnc_client_list[object_name] = cnc_client_instance.new(self.destination_addr_list[object_name])
         end)
         if ok then
             break
@@ -150,21 +151,90 @@ function module:create_cnc_client(object_name)
     end
 end
 
-function module:send_sync_property(datas)
+-- 如果3次都失败可能是远端节点已重启等原因，旧的客户端已失效，需要重新创建
+function module:send_with_try(client, method, datas, name)
+    local count = 3
+    local ok , err
+    while count > 0 do
+        ok, err = pcall(function()
+            client:call_remote_class_method('bmc.kepler.bmc_datasync',
+                '', '', method, '', '', datas)
+        end)
+        if not ok then
+            log:info('send data failed [%s]', err)
+            count = count - 1
+        else
+            return true
+        end
+    end
+    -- 尝试重新拉起客户端
+    log:info('try to reset tcp connect to [%s]', self.destination_addr_list[name])
+    client:destroy()
+    self.cnc_client_list[name] = nil
+    ok, err = pcall(function()
+        self.cnc_client_list[name] = cnc_client_instance.new(self.destination_addr_list[name])
+    end)
+    -- 创建成功后再失败则不需要重试，表明确实通信异常
+    if ok then
+        ok, err = pcall(function()
+            client:call_remote_class_method('bmc.kepler.bmc_datasync',
+                '', '', method, '', '', datas)
+        end)
+    end
+    return ok, err
+end
+
+function module:send_msg(datas, send_type)
+    -- 判断TCPMgmt是否注册
+    if not self.identifier then
+        self.identifier = tcp_mgmt_instance:get_instance().identifier
+    end
+    if not self.identifier then
+        log:info('send datas failed, not have identifier')
+        return
+    end
+    -- 如果没有客户端需要尝试拉起
+    if not next(self.cnc_client_list) then
+        self:update_cnc_client()
+    end
     if not next(self.cnc_client_list) then
         log:info('send datas failed, not exist client')
         return
     end
+    if send_type == 'property' then
+        self:send_sync_property(datas)
+    elseif send_type == 'file' then
+        self:send_sync_file(datas)
+    end
+end
+
+function module:send_sync_property(datas)
     for name, client in pairs(self.cnc_client_list) do
-        datas['Identifier'] = self.identifier
-        local ok, err = pcall(function()
-            client:call_remote_class_method('bmc.kepler.bmc_datasync',
-                '', '', 'UpdateProperty', '', '', datas)
-        end)
-        if not ok then
-            log:info('send sync data to [%s] failed, [%s]', self.service_addr_list[name], err)
+        if self.sync_filter_list[name] == consts.DATASYNC_USAGE_FILE then
+            goto continue
         end
-        add_send_count(ok, self.service_addr_list[name])
+        datas['Identifier'] = self.identifier
+        local ok, err = self:send_with_try(client, 'UpdateProperty', datas, name)
+        if not ok then
+            log:info('send sync data to [%s] failed, [%s]', self.destination_addr_list[name], err)
+        end
+        add_send_count(ok, self.destination_addr_list[name])
+        ::continue::
+    end
+end
+
+function module:send_sync_file(datas)
+    for name, client in pairs(self.cnc_client_list) do
+        if self.sync_filter_list[name] == consts.DATASYNC_USAGE_PROPERTY then
+            goto continue
+        end
+        datas['Identifier'] = self.identifier
+        local ok, err = self:send_with_try(client, 'UpdateFile', datas, name)
+        if not ok then
+            log:info('send sync data to [%s] failed, [%s]', self.destination_addr_list[name], err)
+        end
+        add_send_count(ok, self.destination_addr_list[name])
+        ::continue::
     end
 end
 
@@ -176,18 +246,16 @@ function module:reboot_process()
         return
     end
     local process_time, reboot_res = nil, {timeout = 0, failed = 0}
+    local datas = {Identifier = self.identifier}
     for name, client in pairs(self.cnc_client_list) do
         process_time = vos.vos_tick_get()
-        local ok, err = pcall(function()
-            client:call_remote_class_method('bmc.kepler.bmc_datasync',
-                '', '', 'RebootProcess', '', '', {Identifier = self.identifier})
-        end)
-        add_send_count(ok, self.service_addr_list[name])
+        local ok, err = self:send_with_try(client, 'RebootProcess', datas, name)
+        add_send_count(ok, self.destination_addr_list[name])
         if not ok then
-            log:error('reboot process to [%s] failed, [%s]', self.service_addr_list[name], err)
+            log:error('reboot process to [%s] failed, [%s]', self.destination_addr_list[name], err)
             reboot_res.failed = reboot_res.failed + 1
         elseif vos.vos_tick_get() - process_time > 10 then  -- 单个节点耗时基线10秒
-            log:warn('reboot process [%s] timeout', self.service_addr_list[name])
+            log:warn('reboot process [%s] timeout', self.destination_addr_list[name])
             reboot_res.timeout = reboot_res.timeout + 1
         end
     end
