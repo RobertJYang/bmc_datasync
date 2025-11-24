@@ -15,6 +15,9 @@ const.SKYNET_ONE_SECOND = 100  -- 通过skynet延时的时间单位（100/秒）
 
 const.SYNC_MODE_REALTIME = 0  -- 0：实时同步
 const.SYNC_MODE_PERIOD = 1  -- 1：周期性同步
+const.SYNC_PERIOD_MIN = 5  -- 最短5秒
+const.SYNC_PERIOD_MAX = 60  -- 最长60秒
+
 const.COMMUNICATION_TYPE_CAN = 0  -- 0：CAN通道通信
 const.COMMUNICATION_TYPE_TCP = 1  -- 1：TCP通信
 

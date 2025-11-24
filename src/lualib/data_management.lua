@@ -73,27 +73,8 @@ local function start_check_ttl_task(collections, ttl_check_list)
     end)
 end
 
-local file_check_list = {}
-
-local function start_check_file()
-    skynet.fork_once(function ()
-        while true do
-            skynet.sleep(500) -- 每500个单位（5S）检查检测
-            for path, time in pairs(file_check_list) do
-                if vos.vos_tick_get() - time > 600000 then  -- 10分钟内无更新则删除(10min * 60s * 1000单位 = 600000)
-                    utils.remove_file(path)
-                    log:info('remote file [%s]', path)
-                    file_check_list[path] = nil
-                else
-                    log:info('file no need delete [%s]', path)
-                end
-            end
-        end
-    end)
-end
-
 function data_mgmt:register()
-    if tcp_mgmt_instance:get_instance().communication_type == consts.COMMUNICATION_TYPE_CAN then
+    if data_sync_instance:get_instance().communication_type == consts.COMMUNICATION_TYPE_CAN then
         canbus_dispatcher.get_instance():register_cmd_handler(definition.can_cmds.PROPERTY_SYNC_REQ, function(...)
             self:can_recv(...)
         end)
@@ -105,7 +86,6 @@ function data_mgmt:register()
         end)
     end
     start_check_ttl_task(self.property_collections, self.ttl_check_list)
-    start_check_file()
 end
 
 -- 更新本地数据
@@ -249,7 +229,6 @@ local function process_file(self, path, data, identifier, sync_type)
     elseif sync_type == consts.DATASYNC_FILE_TYPE_SEND then
         -- 修改权限后由订阅方自行处理目标文件
         utils.chmod(tmp_path, head.permissions)
-        file_check_list[tmp_path] = vos.vos_tick_get()
     end
 end
 

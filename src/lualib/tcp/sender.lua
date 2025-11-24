@@ -178,7 +178,7 @@ function module:send_with_try(client, method, datas, name)
     if ok then
         ok, err = pcall(function()
             client:call_remote_class_method('bmc.kepler.bmc_datasync',
-                '', '', method, '', '', datas)
+                '', '', method, '', {}, datas)
         end)
     end
     return ok, err
