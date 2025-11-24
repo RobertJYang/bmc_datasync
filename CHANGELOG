@@ -1,4 +1,8 @@
 All notable changes to this project will be documented in this file.
+## [1.70.27] -2025-11-24
+* 优化同步周期和老化时间的处理
+* 删除文件的定时清空机制
+
 ## [1.70.26] -2025-10-31
 * 支持基于TCP的文件同步
 * 优化配置模型

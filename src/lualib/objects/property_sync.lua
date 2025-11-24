@@ -30,7 +30,6 @@ function module:ctor(mdb_obj, name)
     self.sync_service_name = mdb_obj.SyncObjectName:match('"Service":%s*"([^"]+)"')
     self.sync_object_path = mdb_obj.SyncObjectName:match('"Path":%s*"([^"]+)"')
     self.sync_interval = mdb_obj.SyncInterval
-    self.sync_interval = (self.sync_interval < 5 or self.sync_interval > 60) and 5 or self.sync_interval -- 间隔范围5~60，超过时使用默认值5即可
     self.ttl = mdb_obj.TTL
     self.listen_slot = nil  -- 保留监听信号，避免被自动回收
     self.sync_datas = {}  -- 存放每个同步对象所同步过来的数据
@@ -87,7 +86,26 @@ function module:start_sync_task(bus)
     log:notice('[%s] start sync, sync mode [%s]', self.name, self.sync_mode)
 end
 
+-- 轮询周期与老化时间的错误配置不影响同步功能，取安全值即可，但需要记录定位日志
+local function update_interval_and_ttl(self)
+    -- 超过范围时使用边界值
+    if self.sync_interval < consts.SYNC_PERIOD_MIN then
+        self.sync_interval = consts.SYNC_PERIOD_MIN
+    elseif self.sync_interval > consts.SYNC_PERIOD_MAX then
+        self.sync_interval = consts.SYNC_PERIOD_MAX
+    end
+
+    if self.ttl == 0 then  -- 0为不监控老化
+        return
+    end
+
+    if self.sync_interval >= self.ttl then
+        self.ttl = self.sync_interval * 3  -- 如果老化时间小于检测周期，则取周期时间的3倍
+    end
+end
+
 function module:initialize(bus, communication_type, tcp_enabled_sig)
+    update_interval_and_ttl(self)
     if communication_type == consts.COMMUNICATION_TYPE_CAN then
         self.send_msg_func = function (msg)
             protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(msg))
