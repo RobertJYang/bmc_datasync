@@ -18,9 +18,11 @@ local tcp_mgmt_instance = require 'tcp.tcp_mgmt'
 local file_sec = require 'utils.file'
 local utils_core = require 'utils.core'
 local file_intf = require 'file_intf'
+local vos = require 'utils.vos'
 
 local module = class{}
 
+local MAX_FILE_LENGTH = 1024 * 1024 * 50 -- 50: 限制文件大小50M 1024: 1024byte * 1024kb
 
 function module:ctor(mdb_obj, name)
     self.mdb_obj = mdb_obj
@@ -157,11 +159,17 @@ local function process_file(path)
     if not res then
         return false
     end
+    local length = vos.get_file_length(path)
+    if length > MAX_FILE_LENGTH then
+        log:info('sync file [%s] exceeds size limit', path)
+        return false
+    end
     local head = {
         name = path:match('([^/\\]+)$'),
         path = path,
         permissions = permissions,
-        type = 'File'
+        type = 'File',
+        length = length
     }
     return head, content
 end
@@ -229,7 +237,10 @@ function module:read_file(path)
         log:info('invalid file type of [%s]', path)
         return false
     end
-    self.sync_datas.head[path] ,self.sync_datas.data[path] = process_list[file_type](path)
+    self.sync_datas.head[path], self.sync_datas.data[path] = process_list[file_type](path)
+    if not self.sync_datas.head[path] then
+        return false
+    end
     return true
 end
 
