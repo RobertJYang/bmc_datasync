@@ -29,6 +29,8 @@ function module:ctor()
     self.sync_filter_list = {}
 end
 
+local last_log_time = 0  -- 记录时间默认0
+
 -- 用于统计发送失败次数
 local send_count = {
     total = {},
@@ -208,6 +210,15 @@ function module:send_msg(datas, send_type)
     end
 end
 
+-- 当前采用直接限流方式，后续需要将客户端的重连放到协程当中
+local function record_log(addr, err)
+    local cur_time = vos.vos_tick_get()
+    if cur_time - last_log_time >= 30000 then -- 30000即30s
+        log:error('send sync data to [%s] failed, [%s]', addr, err)
+        last_log_time = cur_time
+    end
+end
+
 function module:send_sync_property(datas)
     for name, client in pairs(self.cnc_client_list) do
         if self.sync_filter_list[name] == consts.DATASYNC_USAGE_FILE then
@@ -216,7 +227,7 @@ function module:send_sync_property(datas)
         datas['Identifier'] = self.identifier
         local ok, err = self:send_with_try(client, 'UpdateProperty', datas, name)
         if not ok then
-            log:info('send sync data to [%s] failed, [%s]', self.destination_addr_list[name], err)
+            record_log(self.destination_addr_list[name], err)
         end
         add_send_count(ok, self.destination_addr_list[name])
         ::continue::

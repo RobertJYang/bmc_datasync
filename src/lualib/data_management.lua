@@ -30,6 +30,7 @@ local file_checker = require 'utils.file'
 local file_sec = require 'utils.file'
 local sender_instance = require 'tcp.sender'
 local data_sync_instance = require 'objects.data_sync'
+local utils_core = require 'utils.core'
 
 local data_mgmt = class()
 
@@ -205,11 +206,24 @@ function data_mgmt:tcp_file_recv(msg)
     self:process_sync_data(identifier, sync_object.sync_type)
 end
 
+-- 判断空间是否足够
+local function check_dir_size(path, size)
+    local tmp_path_statfs = utils_core.statfs(path)
+    local aval_space = tmp_path_statfs.f_bsize * tmp_path_statfs.f_bavail
+    log:info('dir aval space [%s], need size [%s]', aval_space, size)
+    return aval_space > size
+end
+
 local function process_file(self, path, data, identifier, sync_type)
+    local head = self.file_collections[identifier].Head[path]
+    -- 判断剩余空间大小(固定目录不需要判断空)
+    if not check_dir_size('/dev/shm', head.length) then
+        log:info('[%s] sync failed, the directory space is insufficient', head.path)
+        return
+    end
     -- 统一在/dev/shm路径创建临时文件
     local tmp_dir = string.format('%s/%s', tmp_dir_path, identifier)
-    utils.mkdir_with_parents(tmp_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP | utils.IROTH)
-    local head = self.file_collections[identifier].Head[path]
+    utils.mkdir_with_parents(tmp_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP | utils.S_IROTH)
     local ok, err, file, file_err
     local tmp_path = string.format('%s/%s', tmp_dir, head.name)
     ok, err = pcall(function ()

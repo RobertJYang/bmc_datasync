@@ -95,6 +95,11 @@ local function test_entry()
     -- setup dbus instance and wait main application to run stably
     local bus = sd_bus.open_user(true)
     wait_test_resource_is_ready(bus)
+    -- 修改日志级别
+    local service = 'bmc.kepler.bmc_datasync'
+    local path = 'bmc/kepler/bmc_datasync/MicroComponent'
+    local intf = 'bmc.kepler.MicroComponent.Debug'
+    pcall(bus.call, bus, service, path, intf, 'SetDlogLevel', 'a{ss}sy', {}, 'info', 1)
     log:info('================ test start ================')
     skynet.sleep(800)  -- 等待800用于对象注册和数据同步
     require 'test_entry'.test_entry(bus)
