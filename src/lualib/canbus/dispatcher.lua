@@ -21,6 +21,7 @@ function canbus_dispatcher:ctor()
     self.trans_frames = {}
     self.message_handlers = {}
     self.message_dispatched = {}
+    self.collections = {}
     log:notice('canbus message dispatcher is created')
 end
 
@@ -145,7 +146,10 @@ function canbus_dispatcher:initialize()
             log:debug('canbus message [cmd: %s] is unknown', cmd)
             return
         end
-
+        local ch = tonumber(data.channel)
+        if self.collections[ch] then
+            self.collections[ch].recv_count = self.collections[ch].recv_count + 1
+        end
         -- NOTE: here only validate and distribute message to slots [and channel is useless]
         skynet.ret(skynet.pack(self:validate_message(data.channel, data.msg)))
     end)

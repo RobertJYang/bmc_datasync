@@ -5,7 +5,7 @@
                 "Identifier": {
                     "allOf": [
                         {
-                            "$ref": "base.json#/U8"
+                            "$ref": "base.json#/U16"
                         }
                     ]
                 },

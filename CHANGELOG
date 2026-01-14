@@ -1,4 +1,8 @@
 All notable changes to this project will be documented in this file.
+## [1.70.29] -2026-1-14
+* 适配debug接口自动生成代码
+* 修复recv_count计数问题
+
 ## [1.70.28] -2025-12-18
 * 优化数据同步过程的日志打印
 * 增加对文件同步时的文件大小限制

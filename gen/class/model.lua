@@ -29,8 +29,8 @@ local CANMgmt = {
     ['prop_configs'] = {
         ['Identifier'] = {
             ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 255,
+            ['baseType'] = 'U16',
+            ['default'] = 65535,
             ['validator'] = can_mgmt_class_types.Identifier
         },
         ['Channels'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8[]', ['validator'] = can_mgmt_class_types.Channels},
@@ -42,7 +42,7 @@ local CANMgmt = {
         }
     },
     ['default_props'] = {
-        ['Identifier'] = 255,
+        ['Identifier'] = 65535,
         ['Channels'] = can_mgmt_class_types.Channels.default[1],
         ['Enabled'] = false
     }
