@@ -81,6 +81,7 @@ function canbus_collection:listen()
     end
 
     -- initialize the canbus message dispatcher
+    canbus_dispatcher.get_instance().collections = self.collections
     canbus_dispatcher.get_instance():initialize()
 
     -- start listening task worker listen on each channel in collections 

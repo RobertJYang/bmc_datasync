@@ -17,7 +17,7 @@ local debug_handler = {}
 
 local function check_channel(channel)
     local chan = tonumber(channel)
-    if chan == 0 or chan == 1 then
+    if chan == 0 or chan == 1 or chan == 2 then  -- 当前支持012共3种
         return true, chan
     end
 

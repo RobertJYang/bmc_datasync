@@ -67,24 +67,20 @@ function datasync_service:init_debug_handler()
 
     -- implement the methods for debug library
     local debug_service = class(service)
-    function debug_service:implement_methods()
-        self:ImplRemoteAccessCANSendTestBoardcast(function(obj, ctx, channel)
-            return wrapper(collection.cmds.CHANNEL_BOARDCAST, channel)
-        end)
-        self:ImplRemoteAccessCANPrintMetrics(function(obj, ctx, channel)
+    self.debug_service_mdb = debug_service.new(self.bus)
+    self.debug_service_mdb:CreateRemoteAccess()
+    self.debug_service_mdb:ImplRemoteAccessCANSendTestBoardcast(function(obj, ctx, channel)
+        return wrapper(collection.cmds.CHANNEL_BOARDCAST, channel)
+    end)
+    self.debug_service_mdb:ImplRemoteAccessCANPrintMetrics(function(obj, ctx, channel)
             return wrapper(collection.cmds.CHANNEL_METRICS, channel)
-        end)
-        self:ImplRemoteAccessRemoteAccessGetRemoteProperties(function(obj, ctx, ...)
+    end)
+    self.debug_service_mdb:ImplRemoteAccessRemoteAccessGetRemoteProperties(function(obj, ctx, ...)
             return wrapper(collection.cmds.REMOTE_PROPERTIES, self.bus, ...)
-        end)
-        self:ImplRemoteAccessRemoteAccessRemoteCall(function(obj, ctx, ...)
+    end)
+    self.debug_service_mdb:ImplRemoteAccessRemoteAccessRemoteCall(function(obj, ctx, ...)
             return wrapper(collection.cmds.REMOTE_METHOD, self.bus, ...)
-        end)
-    end
-
-    -- create debug service instance
-    local service_instance = debug_service.new(self.bus)
-    service_instance:implement_methods()
+    end)
 end
 
 function datasync_service:ctor()
@@ -118,12 +114,24 @@ function datasync_service:cache_register(class_name, cb)
     end
 end
 
-function datasync_service:register_can_mgmt(object)
+function datasync_service:init_can_mgmt(object)
     canbus_collection.get_instance():register(self.bus, object)
     if canbus_collection.get_instance().canbus_enabled then
         -- register procedure callbacks
         self:register_procedure_callbacks()
     end
+end
+
+function datasync_service:register_can_mgmt(object)
+    if object.Identifier == 65535 then  -- 默认值65535暂时不处理
+        object.property_changed:on(function (name, value, sender)
+            if name == 'Identifier' then
+                self:init_can_mgmt(object)
+            end
+        end)
+        return
+    end
+    self:init_can_mgmt(object)
 end
 
 function datasync_service:register_datasync(object)
@@ -174,7 +182,7 @@ function datasync_service:register_object_callbacks()
         elseif class_name == 'PropertySync' then
             self.obj_mgmt:register_property_sync(object, self.obj_mgmt.data_sync_object.communication_type)
         elseif class_name == 'CANMgmt' and self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
-            self.obj_mgmt:register_can_mgmt(object)
+            self:register_can_mgmt(object)
         elseif self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
             -- 如果是CAN通信，依赖TCP通信的对象都不需要注册了
             return

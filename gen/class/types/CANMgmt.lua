@@ -120,11 +120,11 @@ local function TIdentifier_from_obj(obj)
 end
 
 function TIdentifier.new(Identifier)
-    return TIdentifier_from_obj({Identifier = Identifier or 255})
+    return TIdentifier_from_obj({Identifier = Identifier or 65535})
 end
 ---@param obj MCANMgmt.Identifier
 function TIdentifier:init_from_obj(obj)
-    self.Identifier = obj.Identifier or 255
+    self.Identifier = obj.Identifier or 65535
 end
 
 function TIdentifier:remove_error_props(errs, obj)
@@ -142,7 +142,7 @@ TIdentifier.struct = {{name = 'Identifier', is_array = false, struct = nil}}
 function TIdentifier:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'Identifier', self.Identifier, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Identifier', self.Identifier, 'uint16', false, errs, need_convert)
 
     TIdentifier:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TIdentifier.proto_property, errs, need_convert)
