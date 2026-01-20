@@ -110,6 +110,12 @@ function module:initialize(bus, communication_type, tcp_enabled_sig)
         self.send_msg_func = function (msg)
             protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(msg))
         end
+        tcp_enabled_sig:on(function()
+            self:update_sync(bus)
+        end)
+        if tcp_mgmt_instance:get_instance():get_sync_role() ~= consts.DATASYNC_ROLE_SENDER then
+            return
+        end
     else
         self.send_msg_func = function (msg)
             sender_instance.get_instance():send_msg(msg, 'property')
@@ -119,12 +125,6 @@ function module:initialize(bus, communication_type, tcp_enabled_sig)
     -- 初始化需要处理的接口属性列表
     for _, sync_item in pairs(self.mdb_obj.SyncObjectItems) do
         create_sync_items(self.intf_to_prop, self.sync_datas, table.unpack(sync_item))
-    end
-    tcp_enabled_sig:on(function()
-        self:update_sync(bus)
-    end)
-    if tcp_mgmt_instance:get_instance():get_sync_role() ~= consts.DATASYNC_ROLE_SENDER then
-        return
     end
     -- 开启同步任务
     self.enabled = true
