@@ -123,7 +123,7 @@ function datasync_service:init_can_mgmt(object)
 end
 
 function datasync_service:register_can_mgmt(object)
-    if object.Identifier == 65535 then  -- 默认值65535暂时不处理
+    if object.Identifier == 255 then  -- 默认值255暂时不处理
         object.property_changed:on(function (name, value, sender)
             if name == 'Identifier' then
                 self:init_can_mgmt(object)

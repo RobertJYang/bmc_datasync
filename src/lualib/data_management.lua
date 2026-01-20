@@ -113,17 +113,13 @@ end
 
 function data_mgmt:process_recv_data(src_id, msgs)
     local datas
-    if type(datas) == 'table' then
-        -- 先格式化数据
-        local ok, res = pcall(json.decode, msgs)
-        if not ok then
-            log:error('format sync property failed, %s', res)
-            return
-        end
+    local ok, res = pcall(json.decode, msgs)
+    if ok then
         datas = res
     else
         datas = msgs
     end
+
     local src_name = datas.SrcName
     local update_name = datas.UpdateName
     local data = datas.Data

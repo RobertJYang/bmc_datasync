@@ -3,8 +3,8 @@
         "properties": {
             "Identifier": {
                 "usage": ["CSR"],
-                "baseType": "U16",
-                "default": 65535,
+                "baseType": "U8",
+                "default": 255,
                 "description": "CAN设备标识，用于标识在CAN协议传输时的消息来源和目的标识，在CAN设备管理域内唯一"
             },
             "Channels": {
