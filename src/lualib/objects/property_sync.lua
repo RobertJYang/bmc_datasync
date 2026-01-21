@@ -110,15 +110,15 @@ function module:initialize(bus, communication_type, tcp_enabled_sig)
         self.send_msg_func = function (msg)
             protocol.send_msg(definition.can_cmds.PROPERTY_SYNC_REQ, json.encode(msg))
         end
+    else
+        self.send_msg_func = function (msg)
+            sender_instance.get_instance():send_msg(msg, 'property')
+        end
         tcp_enabled_sig:on(function()
             self:update_sync(bus)
         end)
         if tcp_mgmt_instance:get_instance():get_sync_role() ~= consts.DATASYNC_ROLE_SENDER then
             return
-        end
-    else
-        self.send_msg_func = function (msg)
-            sender_instance.get_instance():send_msg(msg, 'property')
         end
     end
     get_sync_object_name(self, bus)
