@@ -1,4 +1,8 @@
 All notable changes to this project will be documented in this file.
+## [1.70.32] -2026-2-3
+* 修复Can通道写入异常时未释放锁的问题
+* 修复变量拼写错误
+
 ## [1.70.31] -2026-1-21
 * 修复CAN属性同步问题
 

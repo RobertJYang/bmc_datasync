@@ -98,6 +98,8 @@ function canbus_instance:send(msg, trans_id, dest)
         end)
         if not ok then
             log:error('send message frame [%s] via can [%s] failed, error: %s', k, self.channel, err)
+            self.driver:unlock()
+            log:error('driver unlock when failed')
             self.send_failed = self.send_failed + 1
             return false
         end

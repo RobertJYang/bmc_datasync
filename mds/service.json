@@ -1,6 +1,6 @@
 {
     "name": "bmc_datasync",
-    "version": "1.70.31",
+    "version": "1.70.32",
     "type": "application",
     "deployConfig": "bmc_core.service",
     "author": "Huawei",
