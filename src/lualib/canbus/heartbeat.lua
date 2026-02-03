@@ -114,7 +114,7 @@ function heartbeat.monitor()
             v.times = 0
         end
         if cur_tick - v.tick > definition.heartbeat_interval.MONITOR then
-            v.times = v.time + 1
+            v.times = v.times + 1
             log:notice('BMC [%s] heartbeat is timeout for [%d] times')
         else
             goto continue
