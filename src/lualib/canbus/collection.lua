@@ -24,6 +24,7 @@ local canbus_dispatcher = require 'canbus.dispatcher'
 local canbus_collection = class()
 
 function canbus_collection:ctor()
+    self.can_mgmt_obj = nil
     self.canbus_enabled = false
     self.collections = {}
     self.trans_id_maps = {}
@@ -48,7 +49,7 @@ function canbus_collection:get_metrics(channel)
 end
 
 function canbus_collection:initialize_canbus(id, channels)
-    if not id or id == 0xFF then
+    if not id then
         log:error('canbus initialize failed, error: invalid identifier')
         return false
     end
@@ -100,7 +101,7 @@ function canbus_collection:register(bus, mgmt_obj)
         self.canbus_enabled = false
         return
     end
-
+    self.can_mgmt_obj = mgmt_obj
     -- initialize canbus handler and driver
     self:initialize_canbus(mgmt_obj.Identifier, mgmt_obj.Channels)
 

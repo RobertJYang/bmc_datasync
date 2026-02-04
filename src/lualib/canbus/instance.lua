@@ -38,7 +38,7 @@ function canbus_instance:init(channel)
         local canbus_driver = require 'libsoc_adapter.canbus'
         self.driver = canbus_driver.new(channel)
         self.driver:init()
-        self.driver:set_speeds(155, 155)  -- 当前采用速率155200，单位1000，所以使用155
+        self.driver:set_speeds(1000, 2000)  -- 当前采用速率2000000，单位1000，所以使用2M
     end)
     if not ok then
         log:error('canbus instance [%d] init failed, error: %s', channel, msg)
@@ -92,7 +92,7 @@ function canbus_instance:send(msg, trans_id, dest)
         local args = {}
         local ok, err = pcall(function ()
             self.driver:lock()
-            self.driver:write(frame, #frame, definition.can_frame_timeout.SEND, definition.can_frame_type.CANFD, 0)
+            self.driver:write(frame, #frame, definition.can_frame_timeout.SEND, definition.can_frame_type.CANFD, 1)
             self.send_count = self.send_count + 1
             self.driver:unlock()
         end)

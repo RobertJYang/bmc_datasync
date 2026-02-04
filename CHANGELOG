@@ -1,4 +1,7 @@
 All notable changes to this project will be documented in this file.
+## [1.70.33] -2026-2-2
+* 新增CAN同步使能动态检测
+
 ## [1.70.32] -2026-2-3
 * 修复Can通道写入异常时未释放锁的问题
 * 修复变量拼写错误
