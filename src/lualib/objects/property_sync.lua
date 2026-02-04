@@ -17,6 +17,7 @@ local protocol = require 'canbus.protocol'
 local definition = require 'canbus.definition'
 local sender_instance = require 'tcp.sender'
 local tcp_mgmt_instance = require 'tcp.tcp_mgmt'
+local canbus_collection = require 'canbus.collection'
 
 local module = class{}
 
@@ -76,6 +77,8 @@ local function get_sync_object_name(self, bus)
 end
 
 function module:start_sync_task(bus)
+    self.sync_task_running = true
+    self.enabled = true
     if self.sync_mode == consts.SYNC_MODE_REALTIME then
         self:sync_realtime(bus)
     else
@@ -104,7 +107,38 @@ local function update_interval_and_ttl(self)
     end
 end
 
-function module:initialize(bus, communication_type, tcp_enabled_sig)
+function module:register_lister_identifier_change(bus, canmgmt_obj)
+    canmgmt_obj.property_changed:on(function (name, value)
+        if name == 'Identifier' then
+            if value == 255 then --未初始化完或者can链路断路不进行同步任务
+                self.enabled = false
+                return
+            end
+            if not self.sync_task_running then
+                self:start_sync_task(bus)
+            end
+        end
+    end)
+end
+
+function module:update_sync_task_when_init(bus, data_sync_object)
+    -- 开启同步任务
+    --TCP启用老流程
+    if data_sync_object.communication_type ~= consts.COMMUNICATION_TYPE_CAN then
+        self:start_sync_task(bus)
+        return
+    end
+
+    local canmgmt_obj = canbus_collection.get_instance().can_mgmt_obj
+    self.enabled = false
+    self.sync_task_running = false
+    self:register_lister_identifier_change(bus, canmgmt_obj)
+    if canmgmt_obj.Identifier ~= 255 then
+        self:start_sync_task(bus)
+    end
+end
+
+function module:initialize(bus, communication_type, tcp_enabled_sig, data_sync_object)
     update_interval_and_ttl(self)
     if communication_type == consts.COMMUNICATION_TYPE_CAN then
         self.send_msg_func = function (msg)
@@ -126,10 +160,7 @@ function module:initialize(bus, communication_type, tcp_enabled_sig)
     for _, sync_item in pairs(self.mdb_obj.SyncObjectItems) do
         create_sync_items(self.intf_to_prop, self.sync_datas, table.unpack(sync_item))
     end
-    -- 开启同步任务
-    self.enabled = true
-    self.sync_task_running = true
-    self:start_sync_task(bus)
+    self:update_sync_task_when_init(bus, data_sync_object)
 end
 
 function module:update_sync(bus)
@@ -241,7 +272,7 @@ function module:sync_period(bus)
         self:send_sync_item()
     end
     self.sync_task_running = false
-    log:info('stop period sync [%s] task', self.name)
+    log:notice('stop period sync [%s] task', self.name)
 end
 
 -- 封装信息

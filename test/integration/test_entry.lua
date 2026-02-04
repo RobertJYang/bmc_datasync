@@ -14,6 +14,7 @@ interface_cases.__index = interface_cases
 
 function interface_cases.test_tcp_property_sync(bus)
     log:notice('------- test tcp property sync start -------')
+    skynet.sleep(1000)
     local client = mdb.get_object(bus, local_path, local_intf)
     local res = client:GetProperties_PACKED(ctx.new(), 1, "Component_BMC_00", "bmc.kepler.Systems.Component"):unpack()
     assert(#res == 2, 'actual: ' .. #res)  -- 查询到2个属性

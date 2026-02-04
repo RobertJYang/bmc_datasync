@@ -73,7 +73,7 @@ function mgmt:register_property_sync(mdb_obj, communication_type)
     end
     local object = property_sync_instance.new(mdb_obj, name)
     self.property_sync_list[name] = object
-    object:initialize(self.bus, communication_type, self.tcp_enbaled_sig)
+    object:initialize(self.bus, communication_type, self.tcp_enbaled_sig, self.data_sync_object)
 end
 
 local function check_file_sync_valid(obj, name)

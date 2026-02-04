@@ -13,7 +13,8 @@
             "Enabled": true
         },
         "DataSync_1": {
-            "CommunicationType": 1
+            "CommunicationType": 1,
+            "Enabled": true
         },
         "PropertySync_1": {
             "SyncMode": 1,

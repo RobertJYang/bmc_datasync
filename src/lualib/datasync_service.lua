@@ -85,6 +85,7 @@ end
 
 function datasync_service:ctor()
     log:notice('bmc_datasync app is created')
+    self.canmgmt_is_rigister = false
     -- do nothing
 end
 
@@ -96,14 +97,14 @@ end
 -- 对象注册有时序依赖，因此先缓存对象
 local cache_obj = {
     ['CANMgmt'] = nil,
-    ['PropertySync'] = nil,
+    ['PropertySync'] = {},
     ['TCPMgmt'] = nil,
     ['SyncDestination'] = {},
     ['FileSync'] = {}
 }
 
 function datasync_service:cache_register(class_name, cb)
-    if class_name == 'SyncDestination' or class_name == 'FileSync' then
+    if class_name == 'SyncDestination' or class_name == 'FileSync' or class_name == 'PropertySync' then
         for _, object in ipairs(cache_obj[class_name]) do
             cb(object)
         end
@@ -114,24 +115,22 @@ function datasync_service:cache_register(class_name, cb)
     end
 end
 
-function datasync_service:init_can_mgmt(object)
+function datasync_service:clear_cache_obj()
+   for key, value in pairs(cache_obj) do
+        if key == 'SyncDestination' or key == 'FileSync' or key == 'PropertySync' then
+            value = {}
+        else
+            value = nil
+        end
+   end 
+end
+
+function datasync_service:register_can_mgmt(object)
     canbus_collection.get_instance():register(self.bus, object)
     if canbus_collection.get_instance().canbus_enabled then
         -- register procedure callbacks
         self:register_procedure_callbacks()
     end
-end
-
-function datasync_service:register_can_mgmt(object)
-    if object.Identifier == 255 then  -- 默认值255暂时不处理
-        object.property_changed:on(function (name, value, sender)
-            if name == 'Identifier' then
-                self:init_can_mgmt(object)
-            end
-        end)
-        return
-    end
-    self:init_can_mgmt(object)
 end
 
 function datasync_service:register_datasync(object)
@@ -144,6 +143,7 @@ function datasync_service:register_datasync(object)
     local communication_type = self.obj_mgmt.data_sync_object.communication_type
     if communication_type == consts.COMMUNICATION_TYPE_CAN then
         self:cache_register('CANMgmt', function (o)
+            self.canmgmt_is_rigister = true
             self:register_can_mgmt(o)
         end)
     else
@@ -165,7 +165,7 @@ function datasync_service:register_datasync(object)
     self:cache_register('PropertySync', function (o)
         self.obj_mgmt:register_property_sync(o, communication_type)
     end)
-    cache_obj = nil
+    self:clear_cache_obj()
 end
 
 function datasync_service:register_object_callbacks()
@@ -174,15 +174,24 @@ function datasync_service:register_object_callbacks()
             self:register_datasync(object)
         elseif not self.obj_mgmt.data_sync_object then
             -- 部分对象存在多个
-            if class_name == 'SyncDestination' or class_name == 'FileSync' then
+            if class_name == 'SyncDestination' or class_name == 'FileSync' or class_name == 'PropertySync' then
                 table.insert(cache_obj[class_name], object)
             else
                 cache_obj[class_name] = object
             end
         elseif class_name == 'PropertySync' then
-            self.obj_mgmt:register_property_sync(object, self.obj_mgmt.data_sync_object.communication_type)
+            if self.canmgmt_is_rigister or self.obj_mgmt.data_sync_object.communication_type ~= consts.COMMUNICATION_TYPE_CAN then
+                self.obj_mgmt:register_property_sync(object, self.obj_mgmt.data_sync_object.communication_type)
+            else
+                table.insert(cache_obj[class_name], object)
+            end
         elseif class_name == 'CANMgmt' and self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
+            self.canmgmt_is_rigister = true
             self:register_can_mgmt(object)
+            self:cache_register('PropertySync', function (o)
+                self.obj_mgmt:register_property_sync(o, self.obj_mgmt.data_sync_object.communication_type)
+            end)
+            self:clear_cache_obj()
         elseif self.obj_mgmt.data_sync_object.communication_type == consts.COMMUNICATION_TYPE_CAN then
             -- 如果是CAN通信，依赖TCP通信的对象都不需要注册了
             return
