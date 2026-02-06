@@ -77,6 +77,7 @@ local function get_sync_object_name(self, bus)
 end
 
 function module:start_sync_task(bus)
+    self:set_can_speed(1000, 2000)
     self.sync_task_running = true
     self.enabled = true
     if self.sync_mode == consts.SYNC_MODE_REALTIME then
@@ -107,11 +108,20 @@ local function update_interval_and_ttl(self)
     end
 end
 
+function module:set_can_speed(speed, data_speed)
+    local canbus_collections = canbus_collection.get_instance().collections
+    for _, v in pairs(canbus_collections) do
+        v.driver:set_speeds(speed, data_speed)
+    end
+    skynet.sleep(200)
+end
+
 function module:register_lister_identifier_change(bus, canmgmt_obj)
     canmgmt_obj.property_changed:on(function (name, value)
         if name == 'Identifier' then
             if value == 255 then --未初始化完或者can链路断路不进行同步任务
                 self.enabled = false
+                self:set_can_speed(155, 155)
                 return
             end
             if not self.sync_task_running then
