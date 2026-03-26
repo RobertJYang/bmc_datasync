@@ -23,7 +23,7 @@ canbus_instance.__index = canbus_instance
 function canbus_instance.new(id, channel)
     return setmetatable({
         channel = channel,
-        identifier = id,
+        identifier = id == 255 and 0 or id,
         magic = string.unpack('I4', vos.get_random_array(4)),  -- 4个字节
         send_count = 0,
         send_failed = 0,

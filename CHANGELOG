@@ -1,4 +1,7 @@
 All notable changes to this project will be documented in this file.
+## [1.70.35] -2026-2-5
+* 修复can通道ID未同步变更
+
 ## [1.70.34] -2026-2-5
 * 新增装备环回场景增加心跳检测recv消息记录
 

@@ -72,7 +72,7 @@ function canbus_collection:initialize_canbus(id, channels)
         return
     end
     self.canbus_enabled = true
-    self.identifier = id
+    self.identifier = id == 255 and 0 or id
 end
 
 function canbus_collection:listen()
@@ -216,6 +216,13 @@ function canbus_collection:dump_canbus(path)
     end
     utils.safe_close_file(fd, fd.write, fd, table.concat(content, '\n'))
     utils.chmod(path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+end
+
+function canbus_collection:update_identifier()
+    self.identifier = self.can_mgmt_obj.Identifier == 255 and 0 or self.can_mgmt_obj.Identifier
+    for _, value in pairs(self.collections) do
+        value.identifier = self.can_mgmt_obj.Identifier == 255 and 0 or self.can_mgmt_obj.Identifier
+    end
 end
 
 return singleton(canbus_collection)
