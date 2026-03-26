@@ -124,6 +124,7 @@ function module:register_lister_identifier_change(bus, canmgmt_obj)
                 self:set_can_speed(155, 155)
                 return
             end
+            canbus_collection.get_instance():update_identifier()
             if not self.sync_task_running then
                 self:start_sync_task(bus)
             end
@@ -144,6 +145,7 @@ function module:update_sync_task_when_init(bus, data_sync_object)
     self.sync_task_running = false
     self:register_lister_identifier_change(bus, canmgmt_obj)
     if canmgmt_obj.Identifier ~= 255 then
+        canbus_collection.get_instance():update_identifier()
         self:start_sync_task(bus)
     end
 end

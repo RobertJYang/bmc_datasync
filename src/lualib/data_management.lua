@@ -97,6 +97,7 @@ local function update_datas(collection, update_name, data, src_id, emit_signal_c
             collection[interface] = {}
         end
         for prop, value in pairs(props) do
+            log:debug('update data, src_id is %s, interface is %s, prop is %s, value is %s.', src_id, interface, prop, value)
             if not collection[interface][prop] then
                 collection[interface][prop] = {expired = false, value = value}
             else
@@ -127,7 +128,7 @@ function data_mgmt:process_recv_data(src_id, msgs)
     -- 匹配property_sync对象
     local sync_object = object_mgmt.get_instance().property_sync_list[src_name]
     if not sync_object then
-        log:error('find sync object [%s] failed', src_name)
+        log:error('find sync object [%s] failed, src_id is %s', src_name, src_id)
         return
     end
 
