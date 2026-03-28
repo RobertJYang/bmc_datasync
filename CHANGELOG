@@ -1,4 +1,7 @@
 All notable changes to this project will be documented in this file.
+## [1.70.36] -2026-3-28
+* 修复can通信丢帧
+
 ## [1.70.35] -2026-2-5
 * 修复can通道ID未同步变更
 
