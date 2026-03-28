@@ -49,6 +49,5 @@ return function(worker)
         end
         skynet.send('.bmc_datasync', 'CAN-FD', 'recv', {channel = channel, msg = msg})
         ::continue::
-        worker:sleep(300)  -- 300用于出线程
     end
 end

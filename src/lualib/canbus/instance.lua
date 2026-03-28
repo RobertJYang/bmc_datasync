@@ -78,6 +78,7 @@ function canbus_instance:send(msg, trans_id, dest)
 
     -- send message with frames
     for k, v in ipairs(msg_items) do
+        log:debug('send message src_id is %s, trans_id is %s, frame_id is %s',self.identifier, trans_id, k)
         local can_id = definition.can_id_pattern:pack({
             frame_id = k,
             trans_id = trans_id,

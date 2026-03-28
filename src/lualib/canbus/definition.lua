@@ -75,7 +75,7 @@ definition.can_frame_timeout = {
 -- the timeout threshold that a whole message transmission in monitoring
 definition.can_transmission_monitor = {
     INTERVAL = 50, -- unit: ms
-    TICKS = 20
+    TICKS = 500
 }
 
 -- the message dispatch interval in monitoring
