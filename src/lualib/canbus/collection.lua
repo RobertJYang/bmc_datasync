@@ -220,6 +220,7 @@ end
 
 function canbus_collection:update_identifier()
     self.identifier = self.can_mgmt_obj.Identifier == 255 and 0 or self.can_mgmt_obj.Identifier
+    log:notice('update canbus identifier to [%s]', self.identifier)
     for _, value in pairs(self.collections) do
         value.identifier = self.can_mgmt_obj.Identifier == 255 and 0 or self.can_mgmt_obj.Identifier
     end
