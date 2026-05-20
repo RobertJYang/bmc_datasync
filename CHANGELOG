@@ -1,4 +1,7 @@
 All notable changes to this project will be documented in this file.
+## [1.70.37] -2026-5-19
+* 支持bmc_datasync组件满足日志规范
+
 ## [1.70.36] -2026-3-28
 * 修复can通信丢帧
 
